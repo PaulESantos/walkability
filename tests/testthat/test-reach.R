@@ -107,3 +107,28 @@ test_that("End-to-end walk_build_network and walk_compute_reach work on syntheti
   p_1m <- walk_plot_reach(reach_1m)
   expect_s3_class(p_1m, "ggplot")
 })
+
+test_that("Multigraph CSR preserves parallel edges and self-loops for reachable length", {
+  # Parallel edges (0,1) of 100m (80s) and 150m (120s), plus self-loop (0,0) of 60m (48s)
+  n_nodes <- 2L
+  u <- c(0L, 0L, 0L)
+  v <- c(1L, 1L, 0L)
+  wt <- c(80.0, 120.0, 48.0)
+  wl <- c(100.0, 150.0, 60.0)
+
+  csr_m <- rust_build_csr_multigraph(n_nodes, u, v, wt, wl)
+  expect_equal(csr_m$n_edges_total, 3L)
+
+  reach <- rust_compute_reachable_length(
+    n_nodes = n_nodes,
+    head_num = as.numeric(csr_m$head),
+    to = as.integer(csr_m$to),
+    wt = as.numeric(csr_m$wt),
+    wl = as.numeric(csr_m$wl),
+    target_nodes = c(0L),
+    cutoff = 600.0,
+    num_threads = 1L
+  )
+  # All 3 edges (100 + 150 + 60 = 310m) are fully reachable within 600s
+  expect_equal(reach[1], 310.0, tolerance = 1e-6)
+})

@@ -46,6 +46,10 @@ walk_isochrone <- function(network,
     cli::cli_abort("{.arg network} must be a {.cls walk_network} object.")
   }
 
+  if (!is.numeric(time_min) || length(time_min) == 0L || any(!is.finite(time_min) | time_min <= 0)) {
+    cli::cli_abort("{.arg time_min} must contain finite, strictly positive numbers.")
+  }
+
   method <- match.arg(method)
   nodes <- network$nodes
   n_nodes <- nrow(nodes)
@@ -97,14 +101,15 @@ walk_isochrone <- function(network,
       next
     }
 
-    # Extract lines corresponding to (edge_from, edge_to)
+    # Extract lines corresponding to exact (edge_from, edge_to) pairs
     from_u <- res$edge_from
     to_v <- res$edge_to
     net_edges <- network$edges
 
-    # Match in network edges
-    match_mask <- (net_edges$from_node %in% from_u & net_edges$to_node %in% to_v) |
-                  (net_edges$from_node %in% to_v & net_edges$to_node %in% from_u)
+    reached_keys <- paste(pmin(from_u, to_v), pmax(from_u, to_v), sep = "_")
+    edge_keys <- paste(pmin(net_edges$from_node, net_edges$to_node),
+                       pmax(net_edges$from_node, net_edges$to_node), sep = "_")
+    match_mask <- edge_keys %in% reached_keys
 
     sub_edges <- net_edges[match_mask, ]
     if (nrow(sub_edges) == 0) {
@@ -132,9 +137,12 @@ walk_isochrone <- function(network,
     if (any(grepl("GEOMETRYCOLLECTION", geom_types))) {
       poly_geom <- sf::st_collection_extract(poly_geom, "POLYGON")
     }
+    if (length(poly_geom) > 1L) {
+      poly_geom <- sf::st_union(poly_geom)
+    }
 
-    area_val <- as.numeric(sf::st_area(poly_geom)) / 1e6
-    perim_val <- as.numeric(sf::st_length(sf::st_boundary(poly_geom))) / 1000
+    area_val <- sum(as.numeric(sf::st_area(poly_geom)), na.rm = TRUE) / 1e6
+    perim_val <- sum(as.numeric(sf::st_length(sf::st_boundary(poly_geom))), na.rm = TRUE) / 1000
     net_len_km <- sum(res$edge_reached_length) / 1000.0
 
     p_df <- sf::st_sf(

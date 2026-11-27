@@ -13,7 +13,7 @@
 #'   it overrides `time_min`.
 #' @param target Character string. Either `"largest_component"` (default) to compute
 #'   only for nodes in the primary connected component, or `"all"`.
-#' @param n_threads Number of CPU threads to use in parallel, from 1 to 2.
+#' @param n_threads Number of CPU threads to use in parallel (integer >= 1).
 #'   The default is 2, the maximum permitted during CRAN checks.
 #' @param verbose Logical. If `TRUE`, prints summary percentiles and runtime.
 #'
@@ -42,24 +42,24 @@ walk_compute_reach <- function(network,
   if (!inherits(network, "walk_network")) {
     cli::cli_abort("{.arg network} must be a {.cls walk_network} object.")
   }
-  if (length(n_threads) != 1L || is.na(n_threads) || n_threads < 1L || n_threads > 2L) {
-    cli::cli_abort("{.arg n_threads} must be a single integer between 1 and 2.")
+  if (!is.numeric(n_threads) || length(n_threads) != 1L || is.na(n_threads) || n_threads < 1L) {
+    cli::cli_abort("{.arg n_threads} must be a single integer >= 1.")
   }
 
   # Resolve time cutoff in seconds
   if (!is.null(cutoff_s)) {
-    if (cutoff_s <= 0) {
-      cli::cli_abort("{.arg cutoff_s} must be strictly positive.")
+    if (!is.numeric(cutoff_s) || length(cutoff_s) != 1L || is.na(cutoff_s) || !is.finite(cutoff_s) || cutoff_s <= 0) {
+      cli::cli_abort("{.arg cutoff_s} must be a single finite, strictly positive number.")
     }
     actual_cutoff_s <- as.numeric(cutoff_s)
   } else {
-    if (time_min <= 0) {
-      cli::cli_abort("{.arg time_min} must be strictly positive.")
+    if (!is.numeric(time_min) || length(time_min) != 1L || is.na(time_min) || !is.finite(time_min) || time_min <= 0) {
+      cli::cli_abort("{.arg time_min} must be a single finite, strictly positive number.")
     }
     actual_cutoff_s <- as.numeric(time_min * 60.0)
   }
 
-  csr <- network$csr
+  csr <- if (!is.null(network$csr_reach)) network$csr_reach else network$csr
   n_nodes <- nrow(network$nodes)
 
   # Determine target nodes to compute
@@ -188,10 +188,11 @@ plot.walk_reach <- function(x, ...) {
 #' @param time_min Walking time budget in minutes (default is 10.0 minutes).
 #' @param cutoff_s Optional walking time budget in seconds (default is `NULL`).
 #'   If provided, it overrides `time_min`.
+#' @param seed Optional integer random seed for reproducible junction sampling.
 #'
 #' @return A `tibble` with node IDs and calculated detour ratios.
 #' @export
-walk_compute_circuity <- function(network, sample_size = 500, time_min = 10.0, cutoff_s = NULL) {
+walk_compute_circuity <- function(network, sample_size = 500, time_min = 10.0, cutoff_s = NULL, seed = NULL) {
   if (!inherits(network, "walk_network")) {
     cli::cli_abort("{.arg network} must be a {.cls walk_network} object.")
   }
@@ -208,11 +209,14 @@ walk_compute_circuity <- function(network, sample_size = 500, time_min = 10.0, c
     actual_cutoff_s <- as.numeric(time_min * 60.0)
   }
 
-  csr <- network$csr
+  csr <- if (!is.null(network$csr_reach)) network$csr_reach else network$csr
   n_nodes <- nrow(network$nodes)
   giant_nodes <- which(network$nodes$is_giant) - 1L
 
   sample_n <- min(length(giant_nodes), sample_size)
+  if (!is.null(seed)) {
+    set.seed(as.integer(seed))
+  }
   sample_nodes <- sample(giant_nodes, sample_n)
 
   # Extract coordinates

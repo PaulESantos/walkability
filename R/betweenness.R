@@ -336,7 +336,7 @@ walk_scenario_betweenness <- function(network,
   bw_sim_norm[has_match] <- sim_norm_map[ids_char[has_match]]
   bw_sim_pctl[has_match] <- sim_pctl_map[ids_char[has_match]]
 
-  is_closed <- res_edges$edge_id %in% sel
+  is_closed <- seq_len(n_orig) %in% sel
   bw_sim_vec[is_closed] <- 0
   bw_sim_norm[is_closed] <- 0
   bw_sim_pctl[is_closed] <- 0

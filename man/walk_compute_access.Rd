@@ -11,6 +11,12 @@ walk_compute_access(
   category_col = NULL,
   weight_col = NULL,
   target = c("largest_component", "all"),
+  decay = c("none", "exponential", "gaussian", "linear", "power"),
+  decay_param = NULL,
+  k_nearest = 1L,
+  method = c("cumulative", "2sfca"),
+  demand_weights = NULL,
+  access_cost = TRUE,
   n_threads = 2L,
   verbose = TRUE
 )
@@ -32,7 +38,28 @@ Default is \code{NULL} (each POI counts as 1.0).}
 \item{target}{Character string: \code{"largest_component"} (default) to evaluate nodes
 in the primary connected component, or \code{"all"}.}
 
-\item{n_threads}{Number of CPU threads to use in parallel, from 1 to 2.
+\item{decay}{Distance/time-decay weighting function applied to reachable POIs:
+\code{"none"} (default, unweighted cumulative count), \code{"exponential"}
+(\code{exp(-decay_param * t_min)}), \code{"gaussian"} (\code{exp(-0.5 * (t_s / decay_param)^2)}),
+\code{"linear"} (\code{max(0, 1 - t_s / cutoff_s)}), or \code{"power"} (\code{(1 + t_min)^(-decay_param)}).}
+
+\item{decay_param}{Numeric parameter for the decay function. Defaults to \code{0.15} for
+\code{"exponential"}, \code{cutoff_s / 2} for \code{"gaussian"}, and \code{1.5} for \code{"power"}.}
+
+\item{k_nearest}{Integer >= 1. Number of nearest POIs to average for
+\code{k_nearest_time_min} (default \code{1L}). When \verb{> 1L}, adds \verb{access_<cat>_k_time_min}.}
+
+\item{method}{Accessibility method: \code{"cumulative"} (default, gravity/cumulative
+opportunities) or \code{"2sfca"} (Two-Step Floating Catchment Area accounting for
+supply capacity vs. local population demand).}
+
+\item{demand_weights}{Optional numeric vector of demand weights per network node
+(length \code{nrow(network$nodes)}) used when \code{method = "2sfca"}. Defaults to \code{1.0} per node.}
+
+\item{access_cost}{Logical. If \code{TRUE} (default), adds the Euclidean walking time
+from each POI to its snapped network node to \code{min_time_min} and \code{k_nearest_time_min}.}
+
+\item{n_threads}{Number of CPU threads to use in parallel (integer >= 1).
 The default is 2, the maximum permitted during CRAN checks.}
 
 \item{verbose}{Logical. If \code{TRUE}, prints execution progress and summary.}

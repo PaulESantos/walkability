@@ -6,6 +6,7 @@ use std::collections::HashMap;
 /// Reused across calls on each worker thread to avoid O(N) allocations per node.
 struct DijkstraScratch {
     dt: Vec<f64>,
+    dl: Vec<f64>,
     stamp: Vec<u32>,
     done: Vec<u32>,
     ht: Vec<f64>,
@@ -17,6 +18,7 @@ impl DijkstraScratch {
     fn new(n: usize) -> Self {
         Self {
             dt: vec![0.0; n],
+            dl: vec![0.0; n],
             stamp: vec![0; n],
             done: vec![0; n],
             ht: Vec::with_capacity(4096),
@@ -133,6 +135,13 @@ fn dijkstra_reachable_length_single(
             let w = wt[i];
             let edge_len = wl[i];
 
+            if v == u {
+                // Self-loop: reachable from both ends at u
+                let frac = if w <= 0.0 { 1.0 } else { ((2.0 * rem) / w).min(1.0) };
+                total_length += edge_len * frac;
+                continue;
+            }
+
             if scratch.done[v] == run {
                 // v was finalized earlier, so its side already contributed min(1, rem_v/w).
                 // The correct joint total is min(1, (rem_u + rem_v)/w).
@@ -216,21 +225,34 @@ fn rust_build_csr(
     wt: Vec<f64>,
     wl: Vec<f64>,
 ) -> List {
-    let n = n_nodes as usize;
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
     let m = u.len();
+    if v.len() != m || wt.len() != m || wl.len() != m {
+        throw_r_error("u, v, wt, and wl must have the same length.");
+    }
 
     // Map undirected node pairs (min, max) to best (travel_time, length)
     let mut best_edges: HashMap<(usize, usize), (f64, f64)> = HashMap::with_capacity(m);
 
     for i in 0..m {
+        if u[i] < 0 || v[i] < 0 {
+            continue;
+        }
         let a = u[i] as usize;
         let b = v[i] as usize;
         if a == b || a >= n || b >= n {
             continue; // drop self-loops or out-of-bounds
         }
-        let key = if a <= b { (a, b) } else { (b, a) };
         let t = wt[i];
         let l = wl[i];
+        if !t.is_finite() || t < 0.0 || !l.is_finite() || l < 0.0 {
+            continue;
+        }
+        let key = if a <= b { (a, b) } else { (b, a) };
 
         best_edges
             .entry(key)
@@ -343,11 +365,32 @@ fn rust_compute_reachable_length(
     cutoff: f64,
     num_threads: i32,
 ) -> Vec<f64> {
-    let n = n_nodes as usize;
-    let head: Vec<usize> = head_num.into_iter().map(|x| x as usize).collect();
-    let to_u: Vec<usize> = to.into_iter().map(|x| x as usize).collect();
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() || wl.len() != to_u.len() {
+        throw_r_error("CSR wt and wl lengths must match 'to' length.");
+    }
 
-    let targets: Vec<usize> = target_nodes.into_iter().map(|x| x as usize).collect();
+    let targets: Vec<usize> = target_nodes
+        .into_iter()
+        .map(|x| if x < 0 { usize::MAX } else { x as usize })
+        .collect();
 
     let compute_fn = || {
         targets
@@ -367,7 +410,7 @@ fn rust_compute_reachable_length(
             .collect::<Vec<f64>>()
     };
 
-    let thread_count = num_threads.clamp(1, 2) as usize;
+    let thread_count = num_threads.clamp(1, 64) as usize;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(thread_count)
         .build();
@@ -395,7 +438,6 @@ fn rust_compute_reachable_length(
 /// @return A named list of sampled node IDs, mean and maximum circuity, and destination counts.
 /// @export
 #[extendr]
-#[allow(unused_variables)]
 fn rust_compute_circuity_sample(
     n_nodes: i32,
     head_num: Vec<f64>,
@@ -407,10 +449,34 @@ fn rust_compute_circuity_sample(
     sample_nodes: Vec<i32>,
     cutoff: f64,
 ) -> List {
-    let n = n_nodes as usize;
-    let head: Vec<usize> = head_num.into_iter().map(|x| x as usize).collect();
-    let to_u: Vec<usize> = to.into_iter().map(|x| x as usize).collect();
-    let samples: Vec<usize> = sample_nodes.iter().map(|&x| x as usize).collect();
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    if coords_x.len() != n || coords_y.len() != n {
+        throw_r_error("coords_x and coords_y lengths must equal n_nodes.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() || wl.len() != to_u.len() {
+        throw_r_error("CSR wt and wl lengths must match 'to' length.");
+    }
+    let samples: Vec<usize> = sample_nodes
+        .iter()
+        .map(|&x| if x < 0 { usize::MAX } else { x as usize })
+        .collect();
 
     let mut mean_circuities: Vec<f64> = Vec::with_capacity(samples.len());
     let mut max_circuities: Vec<f64> = Vec::with_capacity(samples.len());
@@ -429,6 +495,7 @@ fn rust_compute_circuity_sample(
         scratch.next_run();
         let run = scratch.run;
         scratch.dt[src] = 0.0;
+        scratch.dl[src] = 0.0;
         scratch.stamp[src] = run;
         scratch.ht.clear();
         scratch.hv.clear();
@@ -450,8 +517,7 @@ fn rust_compute_circuity_sample(
                 let dx = coords_x[u] - sx;
                 let dy = coords_y[u] - sy;
                 let euclid = (dx * dx + dy * dy).sqrt();
-                // Estimate network distance by time * 1.25 m/s or wl
-                let net_dist = t * 1.25; 
+                let net_dist = scratch.dl[u];
                 if euclid > 50.0 { // ignore very close neighbors to avoid division by zero
                     let ratio = net_dist / euclid;
                     if ratio >= 1.0 && ratio < 10.0 {
@@ -462,9 +528,11 @@ fn rust_compute_circuity_sample(
 
             let start = head[u];
             let end = head[u + 1];
+            let cur_len = scratch.dl[u];
             for i in start..end {
                 let v = to_u[i];
                 let w = wt[i];
+                let l = wl[i];
                 let nt = t + w;
                 if nt > cutoff {
                     continue;
@@ -472,6 +540,7 @@ fn rust_compute_circuity_sample(
                 let cur = if scratch.stamp[v] == run { scratch.dt[v] } else { inf };
                 if nt < cur {
                     scratch.dt[v] = nt;
+                    scratch.dl[v] = cur_len + l;
                     scratch.stamp[v] = run;
                     scratch.push_heap(nt, v);
                 }
@@ -521,12 +590,30 @@ fn rust_shortest_path(
     src_node: i32,
     dst_node: i32,
 ) -> List {
-    let n = n_nodes as usize;
-    let head: Vec<usize> = head_num.into_iter().map(|x| x as usize).collect();
-    let to_u: Vec<usize> = to.into_iter().map(|x| x as usize).collect();
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() || wl.len() != to_u.len() {
+        throw_r_error("CSR wt and wl lengths must match 'to' length.");
+    }
 
-    let src = src_node as usize;
-    let dst = dst_node as usize;
+    let src = if src_node < 0 { usize::MAX } else { src_node as usize };
+    let dst = if dst_node < 0 { usize::MAX } else { dst_node as usize };
 
     if src >= n || dst >= n {
         return list!(
@@ -701,10 +788,28 @@ fn rust_isochrone_subgraph(
     src_node: i32,
     cutoff: f64,
 ) -> List {
-    let n = n_nodes as usize;
-    let head: Vec<usize> = head_num.into_iter().map(|x| x as usize).collect();
-    let to_u: Vec<usize> = to.into_iter().map(|x| x as usize).collect();
-    let src = src_node as usize;
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() || wl.len() != to_u.len() {
+        throw_r_error("CSR wt and wl lengths must match 'to' length.");
+    }
+    let src = if src_node < 0 { usize::MAX } else { src_node as usize };
 
     if src >= n {
         return list!(
@@ -884,14 +989,38 @@ fn rust_compute_access_multi(
     cutoff: f64,
     num_threads: i32,
 ) -> List {
-    let n = n_nodes as usize;
-    let head: Vec<usize> = head_num.into_iter().map(|x| x as usize).collect();
-    let to_u: Vec<usize> = to.into_iter().map(|x| x as usize).collect();
-    let targets: Vec<usize> = target_nodes.into_iter().map(|x| x as usize).collect();
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() {
+        throw_r_error("CSR wt length must match 'to' length.");
+    }
+    let targets: Vec<usize> = target_nodes
+        .into_iter()
+        .map(|x| if x < 0 { usize::MAX } else { x as usize })
+        .collect();
 
     // Build dense POI weight map
     let mut poi_map = vec![0.0f64; n];
     for (&node_idx, &weight) in poi_nodes.iter().zip(poi_weights.iter()) {
+        if node_idx < 0 || !weight.is_finite() || weight <= 0.0 {
+            continue;
+        }
         let u = node_idx as usize;
         if u < n {
             poi_map[u] += weight;
@@ -960,7 +1089,7 @@ fn rust_compute_access_multi(
             .collect::<Vec<(f64, f64)>>()
     };
 
-    let thread_count = num_threads.clamp(1, 2) as usize;
+    let thread_count = num_threads.clamp(1, 64) as usize;
     let pool = rayon::ThreadPoolBuilder::new()
         .num_threads(thread_count)
         .build();
@@ -982,13 +1111,467 @@ fn rust_compute_access_multi(
     )
 }
 
+/// Compute POI accessibility with distance-decay weighting and k-nearest mean travel time.
+///
+/// @param n_nodes Total number of nodes.
+/// @param head_num CSR head array.
+/// @param to CSR destination array.
+/// @param wt CSR travel time array (seconds).
+/// @param target_nodes Indices of nodes to compute accessibility for (0-indexed).
+/// @param poi_nodes Vector of node indices where POIs are situated.
+/// @param poi_weights Vector of weights for each POI.
+/// @param cutoff Travel time cutoff in seconds.
+/// @param decay_type Integer code: 0 = none, 1 = exponential, 2 = gaussian, 3 = linear, 4 = power.
+/// @param decay_param Decay parameter (beta for exp/power, sigma_s for gaussian).
+/// @param k_nearest Number of nearest POIs for mean travel time calculation (>= 1).
+/// @param num_threads Number of worker threads (>= 1).
+/// @return A named list of decay-weighted `accessible_score`, `min_time_s`, and `k_nearest_time_s`.
+/// @export
+#[extendr]
+fn rust_compute_access_decay(
+    n_nodes: i32,
+    head_num: Vec<f64>,
+    to: Vec<i32>,
+    wt: Vec<f64>,
+    target_nodes: Vec<i32>,
+    poi_nodes: Vec<i32>,
+    poi_weights: Vec<f64>,
+    cutoff: f64,
+    decay_type: i32,
+    decay_param: f64,
+    k_nearest: i32,
+    num_threads: i32,
+) -> List {
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    if head_num.len() != n + 1 {
+        throw_r_error("head_num length must equal n_nodes + 1.");
+    }
+    let head: Vec<usize> = head_num.into_iter().map(|x| x.max(0.0) as usize).collect();
+    let to_u: Vec<usize> = to
+        .into_iter()
+        .map(|x| {
+            if x < 0 || (x as usize) >= n {
+                throw_r_error("CSR 'to' index out of bounds.");
+            }
+            x as usize
+        })
+        .collect();
+    if wt.len() != to_u.len() {
+        throw_r_error("CSR wt length must match 'to' length.");
+    }
+    let targets: Vec<usize> = target_nodes
+        .into_iter()
+        .map(|x| if x < 0 { usize::MAX } else { x as usize })
+        .collect();
+
+    let mut poi_weight_map = vec![0.0f64; n];
+    let mut poi_count_map = vec![0usize; n];
+    for (&node_idx, &weight) in poi_nodes.iter().zip(poi_weights.iter()) {
+        if node_idx < 0 || !weight.is_finite() || weight <= 0.0 {
+            continue;
+        }
+        let u = node_idx as usize;
+        if u < n {
+            poi_weight_map[u] += weight;
+            poi_count_map[u] += 1;
+        }
+    }
+
+    let k_req = k_nearest.max(1) as usize;
+    let safe_param = if decay_param.is_finite() && decay_param > 0.0 {
+        decay_param
+    } else {
+        1.0
+    };
+    let safe_cutoff = if cutoff.is_finite() && cutoff > 0.0 {
+        cutoff
+    } else {
+        600.0
+    };
+
+    let decay_factor = |t: f64| -> f64 {
+        match decay_type {
+            1 => (-safe_param * (t / 60.0)).exp(), // exponential: exp(-beta * t_min)
+            2 => (-0.5 * (t / safe_param).powi(2)).exp(), // gaussian: exp(-0.5 * (t / sigma_s)^2)
+            3 => (1.0 - t / safe_cutoff).max(0.0), // linear
+            4 => (1.0 + t / 60.0).powf(-safe_param), // power/Hansen: (1 + t_min)^(-beta)
+            _ => 1.0,                              // none
+        }
+    };
+
+    let compute_fn = || {
+        targets
+            .par_iter()
+            .map_init(
+                || DijkstraScratch::new(n),
+                |scratch, &src| {
+                    if src >= n {
+                        return (f64::NAN, f64::NAN, f64::NAN);
+                    }
+                    scratch.next_run();
+                    let run = scratch.run;
+
+                    scratch.dt[src] = 0.0;
+                    scratch.stamp[src] = run;
+                    scratch.ht.clear();
+                    scratch.hv.clear();
+                    scratch.push_heap(0.0, src);
+
+                    let inf = f64::INFINITY;
+                    let mut cum_score = 0.0f64;
+                    let mut min_time_s = f64::NAN;
+                    let mut k_sum = 0.0f64;
+                    let mut k_seen = 0usize;
+
+                    while !scratch.ht.is_empty() {
+                        let (t, u) = scratch.pop_heap();
+                        if scratch.done[u] == run {
+                            continue;
+                        }
+                        scratch.done[u] = run;
+
+                        let w_poi = poi_weight_map[u];
+                        if w_poi > 0.0 {
+                            cum_score += w_poi * decay_factor(t);
+                            if min_time_s.is_nan() {
+                                min_time_s = t;
+                            }
+                            let cnt = poi_count_map[u];
+                            if k_seen < k_req && cnt > 0 {
+                                let take = (k_req - k_seen).min(cnt);
+                                k_sum += t * (take as f64);
+                                k_seen += take;
+                            }
+                        }
+
+                        let start = head[u];
+                        let end = head[u + 1];
+
+                        for i in start..end {
+                            let v = to_u[i];
+                            let w = wt[i];
+                            let nt = t + w;
+                            if nt > safe_cutoff {
+                                continue;
+                            }
+                            let cur = if scratch.stamp[v] == run { scratch.dt[v] } else { inf };
+                            if nt < cur {
+                                scratch.dt[v] = nt;
+                                scratch.stamp[v] = run;
+                                scratch.push_heap(nt, v);
+                            }
+                        }
+                    }
+
+                    let k_mean_s = if k_seen > 0 {
+                        k_sum / (k_seen as f64)
+                    } else {
+                        f64::NAN
+                    };
+
+                    (cum_score, min_time_s, k_mean_s)
+                },
+            )
+            .collect::<Vec<(f64, f64, f64)>>()
+    };
+
+    let thread_count = num_threads.clamp(1, 64) as usize;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(thread_count)
+        .build();
+    let results = match pool {
+        Ok(p) => p.install(compute_fn),
+        Err(_) => compute_fn(),
+    };
+
+    let mut scores = Vec::with_capacity(results.len());
+    let mut min_times = Vec::with_capacity(results.len());
+    let mut k_times = Vec::with_capacity(results.len());
+    for (sc, tm, kt) in results {
+        scores.push(sc);
+        min_times.push(tm);
+        k_times.push(kt);
+    }
+
+    list!(
+        accessible_score = scores,
+        min_time_s = min_times,
+        k_nearest_time_s = k_times
+    )
+}
+
+/// Build Compressed Sparse Row (CSR) multigraph representation.
+/// Preserves parallel edges and self-loops so reachable network length
+/// accounts for all physical street segments (e.g. dual carriageways, loops).
+///
+/// @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+/// @param u From-node vector (0-indexed).
+/// @param v To-node vector (0-indexed).
+/// @param wt Travel time in seconds for each edge.
+/// @param wl Physical length in meters for each edge.
+/// @return A named list containing CSR arrays and connected-component summaries.
+/// @export
+#[extendr]
+fn rust_build_csr_multigraph(
+    n_nodes: i32,
+    u: Vec<i32>,
+    v: Vec<i32>,
+    wt: Vec<f64>,
+    wl: Vec<f64>,
+) -> List {
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    let m = u.len();
+    if v.len() != m || wt.len() != m || wl.len() != m {
+        throw_r_error("u, v, wt, and wl must have the same length.");
+    }
+
+    let mut src: Vec<usize> = Vec::with_capacity(m);
+    let mut dst: Vec<usize> = Vec::with_capacity(m);
+    let mut wtime: Vec<f64> = Vec::with_capacity(m);
+    let mut wlen: Vec<f64> = Vec::with_capacity(m);
+
+    for i in 0..m {
+        if u[i] < 0 || v[i] < 0 {
+            continue;
+        }
+        let a = u[i] as usize;
+        let b = v[i] as usize;
+        if a >= n || b >= n {
+            continue;
+        }
+        let t = wt[i];
+        let l = wl[i];
+        if !t.is_finite() || t < 0.0 || !l.is_finite() || l < 0.0 {
+            continue;
+        }
+        src.push(a);
+        dst.push(b);
+        wtime.push(t);
+        wlen.push(l);
+    }
+
+    let e = src.len();
+    let mut deg = vec![0usize; n];
+    let mut total_slots = 0usize;
+    for i in 0..e {
+        if src[i] == dst[i] {
+            deg[src[i]] += 1;
+            total_slots += 1;
+        } else {
+            deg[src[i]] += 1;
+            deg[dst[i]] += 1;
+            total_slots += 2;
+        }
+    }
+
+    let mut head = vec![0usize; n + 1];
+    for i in 0..n {
+        head[i + 1] = head[i] + deg[i];
+    }
+
+    let mut pos = head[..n].to_vec();
+    let mut to = vec![0usize; total_slots];
+    let mut wtarr = vec![0.0f64; total_slots];
+    let mut wlarr = vec![0.0f64; total_slots];
+
+    for i in 0..e {
+        let a = src[i];
+        let b = dst[i];
+        let t = wtime[i];
+        let l = wlen[i];
+
+        let pa = pos[a];
+        to[pa] = b;
+        wtarr[pa] = t;
+        wlarr[pa] = l;
+        pos[a] += 1;
+
+        if a != b {
+            let pb = pos[b];
+            to[pb] = a;
+            wtarr[pb] = t;
+            wlarr[pb] = l;
+            pos[b] += 1;
+        }
+    }
+
+    let comp = find_components(n, &src, &dst);
+    let mut comp_counts: HashMap<usize, usize> = HashMap::new();
+    for &c in &comp {
+        *comp_counts.entry(c).or_insert(0) += 1;
+    }
+
+    let mut giant_id = 0usize;
+    let mut giant_size = 0usize;
+    for (&cid, &count) in &comp_counts {
+        if count > giant_size {
+            giant_size = count;
+            giant_id = cid;
+        }
+    }
+
+    list!(
+        head = head.into_iter().map(|x| x as f64).collect::<Vec<f64>>(),
+        to = to.into_iter().map(|x| x as i32).collect::<Vec<i32>>(),
+        wt = wtarr,
+        wl = wlarr,
+        comp = comp.into_iter().map(|x| x as i32).collect::<Vec<i32>>(),
+        n_edges_total = e as i32,
+        giant_comp_id = giant_id as i32,
+        giant_comp_size = giant_size as i32,
+        total_components = comp_counts.len() as i32
+    )
+}
+
+/// Build directed Compressed Sparse Row (CSR) graph representation.
+/// Stores asymmetric travel times (`wt_uv` for u->v, `wt_vu` for v->u)
+/// to support slope-dependent walking speeds (e.g., Tobler/Higgins).
+///
+/// @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+/// @param u From-node vector (0-indexed).
+/// @param v To-node vector (0-indexed).
+/// @param wt_uv Travel time in seconds from u to v.
+/// @param wt_vu Travel time in seconds from v to u.
+/// @param wl Physical length in meters for each edge.
+/// @return A named list containing directed CSR arrays and connected-component summaries.
+/// @export
+#[extendr]
+fn rust_build_directed_csr(
+    n_nodes: i32,
+    u: Vec<i32>,
+    v: Vec<i32>,
+    wt_uv: Vec<f64>,
+    wt_vu: Vec<f64>,
+    wl: Vec<f64>,
+) -> List {
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    let m = u.len();
+    if v.len() != m || wt_uv.len() != m || wt_vu.len() != m || wl.len() != m {
+        throw_r_error("u, v, wt_uv, wt_vu, and wl must have the same length.");
+    }
+
+    let mut src: Vec<usize> = Vec::with_capacity(m);
+    let mut dst: Vec<usize> = Vec::with_capacity(m);
+    let mut tuv: Vec<f64> = Vec::with_capacity(m);
+    let mut tvu: Vec<f64> = Vec::with_capacity(m);
+    let mut wlen: Vec<f64> = Vec::with_capacity(m);
+
+    for i in 0..m {
+        if u[i] < 0 || v[i] < 0 {
+            continue;
+        }
+        let a = u[i] as usize;
+        let b = v[i] as usize;
+        if a >= n || b >= n {
+            continue;
+        }
+        let t1 = wt_uv[i];
+        let t2 = wt_vu[i];
+        let l = wl[i];
+        if !t1.is_finite() || t1 < 0.0 || !t2.is_finite() || t2 < 0.0 || !l.is_finite() || l < 0.0 {
+            continue;
+        }
+        src.push(a);
+        dst.push(b);
+        tuv.push(t1);
+        tvu.push(t2);
+        wlen.push(l);
+    }
+
+    let e = src.len();
+    let mut deg = vec![0usize; n];
+    let mut total_slots = 0usize;
+    for i in 0..e {
+        if src[i] == dst[i] {
+            deg[src[i]] += 1;
+            total_slots += 1;
+        } else {
+            deg[src[i]] += 1;
+            deg[dst[i]] += 1;
+            total_slots += 2;
+        }
+    }
+
+    let mut head = vec![0usize; n + 1];
+    for i in 0..n {
+        head[i + 1] = head[i] + deg[i];
+    }
+
+    let mut pos = head[..n].to_vec();
+    let mut to = vec![0usize; total_slots];
+    let mut wtarr = vec![0.0f64; total_slots];
+    let mut wlarr = vec![0.0f64; total_slots];
+
+    for i in 0..e {
+        let a = src[i];
+        let b = dst[i];
+        let l = wlen[i];
+
+        let pa = pos[a];
+        to[pa] = b;
+        wtarr[pa] = tuv[i];
+        wlarr[pa] = l;
+        pos[a] += 1;
+
+        if a != b {
+            let pb = pos[b];
+            to[pb] = a;
+            wtarr[pb] = tvu[i];
+            wlarr[pb] = l;
+            pos[b] += 1;
+        }
+    }
+
+    let comp = find_components(n, &src, &dst);
+    let mut comp_counts: HashMap<usize, usize> = HashMap::new();
+    for &c in &comp {
+        *comp_counts.entry(c).or_insert(0) += 1;
+    }
+
+    let mut giant_id = 0usize;
+    let mut giant_size = 0usize;
+    for (&cid, &count) in &comp_counts {
+        if count > giant_size {
+            giant_size = count;
+            giant_id = cid;
+        }
+    }
+
+    list!(
+        head = head.into_iter().map(|x| x as f64).collect::<Vec<f64>>(),
+        to = to.into_iter().map(|x| x as i32).collect::<Vec<i32>>(),
+        wt = wtarr,
+        wl = wlarr,
+        comp = comp.into_iter().map(|x| x as i32).collect::<Vec<i32>>(),
+        n_edges_total = e as i32,
+        giant_comp_id = giant_id as i32,
+        giant_comp_size = giant_size as i32,
+        total_components = comp_counts.len() as i32
+    )
+}
+
 // Module definition
 extendr_module! {
     mod walkability;
     fn rust_build_csr;
+    fn rust_build_csr_multigraph;
+    fn rust_build_directed_csr;
     fn rust_compute_reachable_length;
     fn rust_compute_circuity_sample;
     fn rust_shortest_path;
     fn rust_isochrone_subgraph;
     fn rust_compute_access_multi;
+    fn rust_compute_access_decay;
 }

@@ -37,7 +37,7 @@
 #' disjoint-set (Union-Find) algorithm implemented in Rust:
 #' \enumerate{
 #'   \item Endpoints are matched across lines using coordinate coincidence with 1 mm precision.
-#'   \item The giant component is determined as the component with the largest total network length.
+#'   \item The giant component is determined as the component with the largest number of connected nodes.
 #'   \item Any edge where neither endpoint connects to the giant component is labeled as an
 #'     isolated edge.
 #' }
@@ -166,14 +166,20 @@ walk_diagnose_network <- function(data, snap_search_radius_m = 10.0, crs = NULL)
       crs = sf::st_crs(data)
     )
 
-    # Spatial distance from dangles to street lines
-    # Sample or search nearest
-    raw_dist <- sf::st_distance(dangle_sf, lines)
-    dist_matrix <- matrix(as.numeric(raw_dist), nrow = nrow(dangle_sf))
-    # Exclude distance to the incident line itself (which is 0)
-    # Replace zeros with Inf
-    dist_matrix[dist_matrix < 0.001] <- Inf
-    min_dist <- apply(dist_matrix, 1, min)
+    # Spatial distance from dangles to street lines using spatial index
+    # (avoids allocating a full O(n_dangles x n_edges) dense matrix)
+    cand_list <- sf::st_is_within_distance(dangle_sf, lines, dist = snap_search_radius_m)
+    min_dist <- rep(Inf, nrow(dangle_sf))
+    for (i in seq_len(nrow(dangle_sf))) {
+      cand_idx <- cand_list[[i]]
+      if (length(cand_idx) > 0L) {
+        d_vals <- as.numeric(sf::st_distance(dangle_sf[i, ], lines[cand_idx, ]))
+        d_other <- d_vals[d_vals >= 0.001]
+        if (length(d_other) > 0L) {
+          min_dist[i] <- min(d_other)
+        }
+      }
+    }
 
     is_undershoot <- (min_dist <= snap_search_radius_m)
     n_undershoots <- sum(is_undershoot)

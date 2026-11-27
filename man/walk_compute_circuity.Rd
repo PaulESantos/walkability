@@ -8,7 +8,8 @@ walk_compute_circuity(
   network,
   sample_size = 500,
   time_min = 10,
-  cutoff_s = NULL
+  cutoff_s = NULL,
+  seed = NULL
 )
 }
 \arguments{
@@ -20,6 +21,8 @@ walk_compute_circuity(
 
 \item{cutoff_s}{Optional walking time budget in seconds (default is \code{NULL}).
 If provided, it overrides \code{time_min}.}
+
+\item{seed}{Optional integer random seed for reproducible junction sampling.}
 }
 \value{
 A \code{tibble} with node IDs and calculated detour ratios.

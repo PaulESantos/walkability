@@ -40,8 +40,8 @@ walk_scenario_close <- function(network,
   }
 
   if (!is.null(node_indices)) {
-    # 0-indexed or 1-indexed? Convert to 0-indexed
-    target_nodes <- if (max(node_indices) >= n_nodes) node_indices - 1L else node_indices
+    target_nodes <- as.integer(node_indices)
+    target_nodes <- target_nodes[!is.na(target_nodes) & target_nodes >= 0L & target_nodes < n_nodes]
     connected_mask <- (edges$from_node %in% target_nodes) | (edges$to_node %in% target_nodes)
     remove_mask <- remove_mask | connected_mask
   }

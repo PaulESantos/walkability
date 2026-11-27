@@ -62,7 +62,7 @@ In \code{walk_diagnose_network()}, connectivity components are detected using a 
 disjoint-set (Union-Find) algorithm implemented in Rust:
 \enumerate{
 \item Endpoints are matched across lines using coordinate coincidence with 1 mm precision.
-\item The giant component is determined as the component with the largest total network length.
+\item The giant component is determined as the component with the largest number of connected nodes.
 \item Any edge where neither endpoint connects to the giant component is labeled as an
 isolated edge.
 }

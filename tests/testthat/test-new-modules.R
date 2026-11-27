@@ -317,5 +317,178 @@ test_that(".load_spatial_network_from_upload properly parses zipped shapefiles a
   expect_equal(res_repaired$snap_tolerance_m, 2.0)
 })
 
+test_that("walk_build_network keeps nodes, edges, and attributes consistent after repair/filtering", {
+  # Disconnected network: 2x2 grid + 1 isolated segment
+  coords_list <- list(
+    matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE),
+    matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE),
+    matrix(c(100, 100, 0, 100), ncol = 2, byrow = TRUE),
+    matrix(c(0, 100, 0, 0), ncol = 2, byrow = TRUE),
+    matrix(c(500, 500, 600, 500), ncol = 2, byrow = TRUE)
+  )
+  lines <- sf::st_sfc(lapply(coords_list, sf::st_linestring), crs = 32722)
+  streets <- sf::st_as_sf(data.frame(name = paste("Calle", 1:5)), geometry = lines)
+
+  net <- walk_build_network(streets, keep_components = "largest", verbose = FALSE)
+  expect_equal(nrow(net$nodes), 4L)
+  expect_equal(nrow(net$edges), 4L)
+  expect_true(all(net$nodes$is_giant))
+
+  morph <- walk_intersection_density(net)
+  expect_equal(sum(morph$nodes$degree == 0L), 0L)
+
+  # Planarize preserves attributes
+  cross_lines <- sf::st_sfc(
+    sf::st_linestring(matrix(c(0, 50, 100, 50), ncol = 2, byrow = TRUE)),
+    sf::st_linestring(matrix(c(50, 0, 50, 100), ncol = 2, byrow = TRUE)),
+    crs = 32722
+  )
+  cross_sf <- sf::st_as_sf(data.frame(name = c("E-W", "N-S")), geometry = cross_lines)
+  net_plan <- walk_build_network(cross_sf, repair = TRUE, planarize = TRUE, verbose = FALSE)
+  expect_true("name" %in% names(net_plan$edges))
+  expect_equal(nrow(net_plan$edges), 4L)
+})
+
+test_that("walk_compute_circuity uses actual network length regardless of walk_speed_kmh", {
+  # L-shaped route: (0,0) -> (100,0) -> (100,100), length = 200m, euclid = 141.421m
+  # Circuity = 200 / 141.421356 = sqrt(2) ~= 1.4142
+  coords_list <- list(
+    matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE),
+    matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE)
+  )
+  lines <- sf::st_sfc(lapply(coords_list, sf::st_linestring), crs = 32722)
+  streets <- sf::st_as_sf(data.frame(id = 1:2), geometry = lines)
+
+  net_fast <- walk_build_network(streets, walk_speed_kmh = 9.0, verbose = FALSE)
+  circ <- walk_compute_circuity(net_fast, sample_size = 3L, time_min = 10.0)
+  expect_true(any(!is.na(circ$mean_circuity)))
+  # Endpoint (0,0) -> (100,100) has exact circuity sqrt(2)
+  expect_true(any(abs(circ$max_circuity - sqrt(2)) < 1e-3, na.rm = TRUE))
+})
+
+test_that("walk_compute_access supports decay, k_nearest, walk_score, and walk_aggregate_grid", {
+  coords_list <- list(
+    matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE),
+    matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE),
+    matrix(c(100, 100, 0, 100), ncol = 2, byrow = TRUE),
+    matrix(c(0, 100, 0, 0), ncol = 2, byrow = TRUE)
+  )
+  lines <- sf::st_sfc(lapply(coords_list, sf::st_linestring), crs = 32722)
+  streets <- sf::st_as_sf(data.frame(id = 1:4), geometry = lines)
+  net <- walk_build_network(streets, walk_speed_kmh = 4.5, verbose = FALSE)
+
+  poi_pts <- sf::st_sfc(
+    sf::st_point(c(100, 100)),
+    sf::st_point(c(0, 100)),
+    sf::st_point(c(100, 0)),
+    crs = 32722
+  )
+  pois <- sf::st_sf(
+    category = c("food", "food", "parks"),
+    geometry = poi_pts
+  )
+
+  acc_dec <- walk_compute_access(
+    net,
+    pois = pois,
+    time_min = 10,
+    category_col = "category",
+    decay = "exponential",
+    decay_param = 0.15,
+    k_nearest = 2L,
+    verbose = FALSE
+  )
+  expect_true("access_food_k_time_min" %in% names(acc_dec$nodes))
+  expect_true(all(acc_dec$nodes$access_food_count <= 2.0))
+
+  ws <- walk_score(net, pois = pois, category_col = "category", verbose = FALSE)
+  expect_s3_class(ws, "walk_score")
+  expect_true(all(ws$nodes$walk_score >= 0 & ws$nodes$walk_score <= 100))
+  expect_s3_class(plot(ws), "ggplot")
+
+  gr <- walk_aggregate_grid(ws, cellsize_m = 80, hex = TRUE)
+  expect_s3_class(gr, "walk_grid")
+  expect_gt(nrow(gr$grid), 0L)
+  expect_true("mean_walk_score" %in% names(gr$grid))
+  expect_s3_class(plot(gr), "ggplot")
+})
+
+test_that("walk_build_network consolidates nearby intersections when requested", {
+  # Two close parallel junctions 5m apart
+  coords_list <- list(
+    matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE),
+    matrix(c(100, 0, 105, 0), ncol = 2, byrow = TRUE),
+    matrix(c(105, 0, 105, 100), ncol = 2, byrow = TRUE)
+  )
+  lines <- sf::st_sfc(lapply(coords_list, sf::st_linestring), crs = 32722)
+  streets <- sf::st_as_sf(data.frame(id = 1:3), geometry = lines)
+
+  net_cons <- walk_build_network(
+    streets,
+    repair = TRUE,
+    consolidate_tolerance_m = 10.0,
+    verbose = FALSE
+  )
+  expect_equal(nrow(net_cons$nodes), 3L)
+  expect_equal(nrow(net_cons$edges), 2L)
+})
+
+test_that("Shared interior OSM nodes are split and bridges are protected during planarize", {
+  # Line 1 passes through (50,0) without being split; Line 2 starts at (50,0)
+  l1 <- sf::st_linestring(matrix(c(0, 0, 50, 0, 100, 0), ncol = 2, byrow = TRUE))
+  l2 <- sf::st_linestring(matrix(c(50, 0, 50, 50), ncol = 2, byrow = TRUE))
+  sf_shared <- sf::st_sf(
+    name = c("Main", "Side"),
+    geometry = sf::st_sfc(l1, l2, crs = 32722)
+  )
+  net_split <- walk_build_network(sf_shared, repair = FALSE, split_shared_nodes = TRUE, verbose = FALSE)
+  expect_equal(nrow(net_split$edges), 3L)
+  expect_equal(nrow(net_split$nodes), 4L)
+
+  # Bridge crossing ground street should NOT be planarized together
+  g_line <- sf::st_linestring(matrix(c(0, 50, 100, 50), ncol = 2, byrow = TRUE))
+  b_line <- sf::st_linestring(matrix(c(50, 0, 50, 100), ncol = 2, byrow = TRUE))
+  sf_bridge <- sf::st_sf(
+    bridge = c(NA, "yes"),
+    geometry = sf::st_sfc(g_line, b_line, crs = 32722)
+  )
+  net_br <- walk_build_network(
+    sf_bridge, repair = TRUE, planarize = TRUE,
+    keep_components = "all", verbose = FALSE
+  )
+  expect_equal(nrow(net_br$edges), 2L)
+  expect_equal(net_br$total_components, 2L)
+})
+
+test_that("Slope-directed Tobler/Higgins speed, 2SFCA, circuity seed, and edge_effect work", {
+  # 3D LINESTRING Z: uphill from (0,0,0) to (100,0,20) (20% grade)
+  l_up <- sf::st_linestring(matrix(c(0, 0, 0, 100, 0, 20), ncol = 3, byrow = TRUE))
+  l_flat <- sf::st_linestring(matrix(c(100, 0, 20, 200, 0, 20), ncol = 3, byrow = TRUE))
+  sf_3d <- sf::st_sf(id = 1:2, geometry = sf::st_sfc(l_up, l_flat, crs = 32722))
+
+  net_tobler <- walk_build_network(sf_3d, speed_fun = "tobler", verbose = FALSE)
+  expect_true(net_tobler$directed)
+  expect_gt(net_tobler$edges$travel_time_s[1], net_tobler$edges$travel_time_rev_s[1])
+
+  # 2SFCA + edge_effect + reproducible circuity seed
+  pois <- sf::st_sf(
+    capacity = c(10),
+    geometry = sf::st_sfc(sf::st_point(c(100, 0)), crs = 32722)
+  )
+  acc_2sfca <- walk_compute_access(
+    net_tobler, pois = pois, weight_col = "capacity",
+    method = "2sfca", decay = "exponential", verbose = FALSE
+  )
+  expect_true(all(acc_2sfca$nodes$access_pois_count > 0))
+
+  flagged <- walk_flag_edge_effect(net_tobler, margin_m = 20)
+  expect_true("edge_effect" %in% names(flagged$nodes))
+  expect_true(any(flagged$nodes$edge_effect))
+
+  c1 <- walk_compute_circuity(net_tobler, sample_size = 2L, seed = 42L)
+  c2 <- walk_compute_circuity(net_tobler, sample_size = 2L, seed = 42L)
+  expect_equal(c1$node_id, c2$node_id)
+})
+
 
 

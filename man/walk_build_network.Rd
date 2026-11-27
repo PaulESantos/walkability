@@ -11,6 +11,11 @@ walk_build_network(
   repair = FALSE,
   planarize = FALSE,
   snap_tolerance_m = 0,
+  consolidate_tolerance_m = 0,
+  split_shared_nodes = TRUE,
+  elevation = NULL,
+  speed_fun = c("constant", "tobler", "higgins"),
+  steps_factor = 0.5,
   keep_components = c("largest", "all"),
   drop_classes = c("motorway", "trunk"),
   drop_subclasses = TRUE,
@@ -35,6 +40,25 @@ at intersections to create valid routing junctions.}
 \item{snap_tolerance_m}{Numeric. Threshold in meters to snap endpoint gaps.
 Default is 0.0 (no snapping). A value between 2.0 and 5.0 is recommended for
 imperfect street databases.}
+
+\item{consolidate_tolerance_m}{Numeric. Threshold in meters to merge nearby
+intersection nodes (e.g. divided-road junctions or roundabouts) when \code{repair = TRUE}.
+Default is \code{0.0} (no consolidation). Values of \code{10.0} to \code{15.0} are typical.}
+
+\item{split_shared_nodes}{Logical. If \code{TRUE} (default), splits linestrings at
+shared interior vertices (e.g. T-junctions where an OSM way passes through
+another way's endpoint without being split) while respecting grade separation.}
+
+\item{elevation}{Optional elevation source (\code{terra::SpatRaster} DEM or \code{NULL}).
+If provided (or if \code{data} has Z coordinates), computes directed uphill/downhill
+walking speeds using \code{speed_fun}.}
+
+\item{speed_fun}{Walking speed model: \code{"constant"} (default, flat \code{walk_speed_kmh}),
+\code{"tobler"} (Tobler's hiking function), or \code{"higgins"} (Higgins 2021 GPS-calibrated
+urban pedestrian function).}
+
+\item{steps_factor}{Numeric multiplier in \verb{(0, 1]} applied to walking speed on
+\code{highway == "steps"} segments (default \code{0.5}).}
 
 \item{keep_components}{Character. Either \code{"largest"} (default) to extract the
 main connected pedestrian network, or \code{"all"} to retain disconnected fragments.}

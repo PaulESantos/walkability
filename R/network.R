@@ -18,6 +18,20 @@
 #' @param snap_tolerance_m Numeric. Threshold in meters to snap endpoint gaps.
 #'   Default is 0.0 (no snapping). A value between 2.0 and 5.0 is recommended for
 #'   imperfect street databases.
+#' @param consolidate_tolerance_m Numeric. Threshold in meters to merge nearby
+#'   intersection nodes (e.g. divided-road junctions or roundabouts) when `repair = TRUE`.
+#'   Default is `0.0` (no consolidation). Values of `10.0` to `15.0` are typical.
+#' @param split_shared_nodes Logical. If `TRUE` (default), splits linestrings at
+#'   shared interior vertices (e.g. T-junctions where an OSM way passes through
+#'   another way's endpoint without being split) while respecting grade separation.
+#' @param elevation Optional elevation source (`terra::SpatRaster` DEM or `NULL`).
+#'   If provided (or if `data` has Z coordinates), computes directed uphill/downhill
+#'   walking speeds using `speed_fun`.
+#' @param speed_fun Walking speed model: `"constant"` (default, flat `walk_speed_kmh`),
+#'   `"tobler"` (Tobler's hiking function), or `"higgins"` (Higgins 2021 GPS-calibrated
+#'   urban pedestrian function).
+#' @param steps_factor Numeric multiplier in `(0, 1]` applied to walking speed on
+#'   `highway == "steps"` segments (default `0.5`).
 #' @param keep_components Character. Either `"largest"` (default) to extract the
 #'   main connected pedestrian network, or `"all"` to retain disconnected fragments.
 #' @param drop_classes Character vector of road classes to exclude (e.g. `c("motorway", "trunk")`).
@@ -45,18 +59,25 @@ walk_build_network <- function(data,
                                repair = FALSE,
                                planarize = FALSE,
                                snap_tolerance_m = 0.0,
+                               consolidate_tolerance_m = 0.0,
+                               split_shared_nodes = TRUE,
+                               elevation = NULL,
+                               speed_fun = c("constant", "tobler", "higgins"),
+                               steps_factor = 0.5,
                                keep_components = c("largest", "all"),
                                drop_classes = c("motorway", "trunk"),
                                drop_subclasses = TRUE,
                                verbose = TRUE) {
   keep_components <- match.arg(keep_components)
+  speed_fun <- match.arg(speed_fun)
 
   if (!inherits(data, "sf")) {
     cli::cli_abort("{.arg data} must be an {.cls sf} object.")
   }
 
-  if (walk_speed_kmh <= 0) {
-    cli::cli_abort("{.arg walk_speed_kmh} must be strictly positive.")
+  if (!is.numeric(walk_speed_kmh) || length(walk_speed_kmh) != 1L ||
+      is.na(walk_speed_kmh) || !is.finite(walk_speed_kmh) || walk_speed_kmh <= 0) {
+    cli::cli_abort("{.arg walk_speed_kmh} must be a single finite, strictly positive number.")
   }
 
   # Reproject to metric CRS if requested
@@ -118,7 +139,15 @@ walk_build_network <- function(data,
   }
 
   # Cast geometries to simple LINESTRING
+  if (nrow(data) == 0L) {
+    cli::cli_abort("No street segments remain after attribute filtering.")
+  }
   lines <- sf::st_cast(data, "LINESTRING", warn = FALSE)
+
+  # Split linestrings at shared interior vertices (O(V), respects grade separation)
+  if (isTRUE(split_shared_nodes) && nrow(lines) > 0L) {
+    lines <- .split_shared_interior_nodes(lines)
+  }
 
   # Optional topological repair (user decision)
   if (repair) {
@@ -128,10 +157,8 @@ walk_build_network <- function(data,
     }
 
     if (planarize) {
-      if (verbose) cli::cli_alert_info("Planarizing intersections...")
-      # Planarize crossing segments by combining into a multilinestring and noding
-      noded <- sf::st_node(sf::st_combine(sf::st_geometry(lines)))
-      lines <- sf::st_as_sf(sf::st_cast(noded, "LINESTRING", warn = FALSE))
+      if (verbose) cli::cli_alert_info("Planarizing intersections (respecting bridges/tunnels/layers)...")
+      lines <- .planarize_ground_level(lines)
     }
   }
 
@@ -148,7 +175,10 @@ walk_build_network <- function(data,
   # Compute physical lengths in meters
   lengths_m <- as.numeric(sf::st_length(lines))
   # Drop zero-length segments
-  valid_geom <- lengths_m > 0.01
+  valid_geom <- is.finite(lengths_m) & (lengths_m > 0.01)
+  if (!any(valid_geom)) {
+    cli::cli_abort("No valid non-zero-length street segments remain.")
+  }
   lines <- lines[valid_geom, ]
   lengths_m <- lengths_m[valid_geom]
   start_pts <- start_pts[valid_geom, , drop = FALSE]
@@ -165,19 +195,49 @@ walk_build_network <- function(data,
   u <- unname(node_map[start_str])
   v <- unname(node_map[end_str])
 
-  # Calculate travel times in seconds (constant walking speed)
-  # speed in m/s = speed_kmh / 3.6
+  # Calculate travel times in seconds (constant or slope-directed Tobler/Higgins)
   speed_ms <- walk_speed_kmh / 3.6
-  travel_times_s <- lengths_m / speed_ms
-
-  # Build graph CSR with Rust (collapsing parallel edges, dropping self-loops)
-  csr <- rust_build_csr(
-    n_nodes = as.integer(n_nodes),
-    u = as.integer(u),
-    v = as.integer(v),
-    wt = as.numeric(travel_times_s),
-    wl = as.numeric(lengths_m)
+  tt_res <- .compute_edge_travel_times(
+    lines = lines,
+    start_pts = start_pts,
+    end_pts = end_pts,
+    lengths_m = lengths_m,
+    walk_speed_kmh = walk_speed_kmh,
+    speed_fun = speed_fun,
+    steps_factor = steps_factor,
+    elevation = elevation
   )
+  travel_times_s <- tt_res$wt_uv
+
+  # Build CSRs with Rust:
+  # - csr: collapsed (or directed) for routing/shortest path
+  # - csr_reach: preserves parallel edges & self-loops for exact reachable length
+  if (isTRUE(tt_res$directed)) {
+    csr <- rust_build_directed_csr(
+      n_nodes = as.integer(n_nodes),
+      u = as.integer(u),
+      v = as.integer(v),
+      wt_uv = as.numeric(tt_res$wt_uv),
+      wt_vu = as.numeric(tt_res$wt_vu),
+      wl = as.numeric(lengths_m)
+    )
+    csr_reach <- csr
+  } else {
+    csr <- rust_build_csr(
+      n_nodes = as.integer(n_nodes),
+      u = as.integer(u),
+      v = as.integer(v),
+      wt = as.numeric(travel_times_s),
+      wl = as.numeric(lengths_m)
+    )
+    csr_reach <- rust_build_csr_multigraph(
+      n_nodes = as.integer(n_nodes),
+      u = as.integer(u),
+      v = as.integer(v),
+      wt = as.numeric(travel_times_s),
+      wl = as.numeric(lengths_m)
+    )
+  }
 
   comp_ids <- csr$comp
   giant_id <- csr$giant_comp_id
@@ -203,11 +263,119 @@ walk_build_network <- function(data,
   lines$to_node <- v
   lines$length_m <- lengths_m
   lines$travel_time_s <- travel_times_s
+  if (isTRUE(tt_res$directed)) {
+    lines$travel_time_rev_s <- tt_res$wt_vu
+  }
+
+  # Optional intersection consolidation (merges nearby nodes into cluster centroids)
+  if (repair && is.numeric(consolidate_tolerance_m) && length(consolidate_tolerance_m) == 1L &&
+      is.finite(consolidate_tolerance_m) && consolidate_tolerance_m > 0) {
+    if (verbose) cli::cli_alert_info("Consolidating intersections within {consolidate_tolerance_m} meters...")
+    prox <- sf::st_is_within_distance(nodes_sf, nodes_sf, dist = consolidate_tolerance_m)
+    lens <- lengths(prox)
+    has_nb <- which(lens > 1L)
+    if (length(has_nb) > 0L) {
+      p_u <- rep(has_nb - 1L, lens[has_nb])
+      p_v <- unlist(prox[has_nb], use.names = FALSE) - 1L
+      keep_pair <- p_u < p_v
+      if (any(keep_pair)) {
+        prox_csr <- rust_build_csr(
+          n_nodes = as.integer(n_nodes),
+          u = as.integer(p_u[keep_pair]),
+          v = as.integer(p_v[keep_pair]),
+          wt = rep(1.0, sum(keep_pair)),
+          wl = rep(1.0, sum(keep_pair))
+        )
+        clust_raw <- prox_csr$comp
+        uniq_clust <- unique(clust_raw)
+        clust_idx <- match(clust_raw, uniq_clust) - 1L # 0-indexed new node IDs
+
+        # Compute cluster centroids
+        cx <- tapply(node_coord_mat[, 1], clust_idx, mean)
+        cy <- tapply(node_coord_mat[, 2], clust_idx, mean)
+        new_coords <- cbind(as.numeric(cx), as.numeric(cy))
+        n_nodes <- nrow(new_coords)
+
+        u <- clust_idx[u + 1L]
+        v <- clust_idx[v + 1L]
+        non_self <- u != v
+        lines <- lines[non_self, ]
+        u <- u[non_self]
+        v <- v[non_self]
+        lines$from_node <- u
+        lines$to_node <- v
+
+        csr <- rust_build_csr(
+          n_nodes = as.integer(n_nodes),
+          u = as.integer(u),
+          v = as.integer(v),
+          wt = as.numeric(lines$travel_time_s),
+          wl = as.numeric(lines$length_m)
+        )
+        comp_ids <- csr$comp
+        giant_id <- csr$giant_comp_id
+
+        nodes_geom <- sf::st_sfc(
+          lapply(seq_len(n_nodes), function(i) sf::st_point(new_coords[i, ])),
+          crs = sf::st_crs(data)
+        )
+        nodes_sf <- sf::st_sf(
+          node_id = 0L:(n_nodes - 1L),
+          component = comp_ids,
+          is_giant = (comp_ids == giant_id),
+          geometry = nodes_geom,
+          crs = sf::st_crs(data)
+        )
+      }
+    }
+  }
+
   lines$is_giant <- (comp_ids[u + 1L] == giant_id) & (comp_ids[v + 1L] == giant_id)
 
-  # Filter to largest component if requested
-  if (keep_components == "largest") {
+  # Filter to largest component if requested, keeping nodes, edges, and CSR consistent
+  if (keep_components == "largest" && any(!nodes_sf$is_giant)) {
     lines <- lines[lines$is_giant, ]
+    giant_old_ids <- nodes_sf$node_id[nodes_sf$is_giant]
+    id_remap <- stats::setNames(seq_along(giant_old_ids) - 1L, as.character(giant_old_ids))
+
+    u_giant <- unname(id_remap[as.character(lines$from_node)])
+    v_giant <- unname(id_remap[as.character(lines$to_node)])
+    lines$from_node <- u_giant
+    lines$to_node <- v_giant
+
+    nodes_sf <- nodes_sf[nodes_sf$is_giant, ]
+    nodes_sf$node_id <- seq_len(nrow(nodes_sf)) - 1L
+    nodes_sf$component <- 0L
+    nodes_sf$is_giant <- TRUE
+
+    csr <- rust_build_csr(
+      n_nodes = as.integer(nrow(nodes_sf)),
+      u = as.integer(u_giant),
+      v = as.integer(v_giant),
+      wt = as.numeric(lines$travel_time_s),
+      wl = as.numeric(lines$length_m)
+    )
+    csr_reach <- if (isTRUE(tt_res$directed)) {
+      rust_build_directed_csr(
+        n_nodes = as.integer(nrow(nodes_sf)),
+        u = as.integer(u_giant),
+        v = as.integer(v_giant),
+        wt_uv = as.numeric(lines$travel_time_s),
+        wt_vu = as.numeric(if ("travel_time_rev_s" %in% names(lines)) lines$travel_time_rev_s else lines$travel_time_s),
+        wl = as.numeric(lines$length_m)
+      )
+    } else {
+      rust_build_csr_multigraph(
+        n_nodes = as.integer(nrow(nodes_sf)),
+        u = as.integer(u_giant),
+        v = as.integer(v_giant),
+        wt = as.numeric(lines$travel_time_s),
+        wl = as.numeric(lines$length_m)
+      )
+    }
+    if (isTRUE(tt_res$directed)) csr <- csr_reach
+    giant_id <- csr$giant_comp_id
+    nodes_sf$component <- csr$comp
   }
 
   # Standardize active geometry column name to 'geometry'
@@ -218,8 +386,11 @@ walk_build_network <- function(data,
       nodes = nodes_sf,
       edges = lines,
       csr = csr,
+      csr_reach = csr_reach,
       walk_speed_kmh = walk_speed_kmh,
       speed_ms = speed_ms,
+      speed_fun = speed_fun,
+      directed = isTRUE(tt_res$directed),
       giant_comp_id = giant_id,
       giant_size = csr$giant_comp_size,
       total_components = csr$total_components,
@@ -251,4 +422,171 @@ print.walk_network <- function(x, ...) {
     "v" = paste0("CRS: ", cli::col_magenta(sf::st_crs(x$nodes)$input))
   ))
   invisible(x)
+}
+
+# ------------------------------------------------------------------------------
+# Internal Topology & Slope Speed Helpers
+# ------------------------------------------------------------------------------
+
+.split_shared_interior_nodes <- function(lines) {
+  coords <- sf::st_coordinates(lines)
+  if (nrow(coords) == 0L) return(lines)
+
+  line_ids <- coords[, "L1"]
+  vkeys <- paste(round(coords[, "X"], 3), round(coords[, "Y"], 3), sep = "_")
+
+  # Count how many distinct lines contain each vertex key
+  # A vertex shared by >= 2 lines that is interior to a line is a junction
+  dup_same <- duplicated(paste(line_ids, vkeys, sep = "|"))
+  vkeys_u <- vkeys[!dup_same]
+  key_counts <- table(vkeys_u)
+  shared_keys <- names(key_counts[key_counts >= 2L])
+  if (length(shared_keys) == 0L) return(lines)
+
+  is_first <- !duplicated(line_ids)
+  is_last <- !duplicated(line_ids, fromLast = TRUE)
+  is_interior_shared <- (!is_first) & (!is_last) & (vkeys %in% shared_keys)
+
+  if (!any(is_interior_shared)) return(lines)
+
+  lines_to_split <- unique(line_ids[is_interior_shared])
+  split_flag <- seq_len(nrow(lines)) %in% lines_to_split
+
+  kept_lines <- lines[!split_flag, ]
+  attrs_df <- sf::st_drop_geometry(lines)
+  has_attrs <- ncol(attrs_df) > 0L
+  crs_obj <- sf::st_crs(lines)
+
+  new_geoms <- list()
+  new_attr_idx <- integer(0)
+
+  for (lid in lines_to_split) {
+    rows <- which(line_ids == lid)
+    xy <- coords[rows, intersect(colnames(coords), c("X", "Y", "Z")), drop = FALSE]
+    cuts <- which(is_interior_shared[rows])
+    pts <- unique(c(1L, cuts, length(rows)))
+    for (k in seq_len(length(pts) - 1L)) {
+      seg <- xy[pts[k]:pts[k + 1L], , drop = FALSE]
+      if (nrow(seg) >= 2L) {
+        new_geoms[[length(new_geoms) + 1L]] <- sf::st_linestring(seg)
+        new_attr_idx <- c(new_attr_idx, lid)
+      }
+    }
+  }
+
+  if (length(new_geoms) == 0L) return(lines)
+
+  split_sfc <- sf::st_sfc(new_geoms, crs = crs_obj)
+  if (has_attrs) {
+    split_sf <- sf::st_sf(attrs_df[new_attr_idx, , drop = FALSE], geometry = split_sfc)
+  } else {
+    split_sf <- sf::st_sf(geometry = split_sfc)
+  }
+  sf::st_geometry(split_sf) <- attr(lines, "sf_column")
+  if (nrow(kept_lines) > 0L) rbind(kept_lines, split_sf) else split_sf
+}
+
+.planarize_ground_level <- function(lines) {
+  cols <- tolower(names(lines))
+  is_sep <- rep(FALSE, nrow(lines))
+
+  b_idx <- which(cols == "bridge")
+  if (length(b_idx) > 0L) {
+    bv <- tolower(as.character(lines[[names(lines)[b_idx[1]]]]))
+    is_sep <- is_sep | (!is.na(bv) & bv %in% c("yes", "true", "1", "viaduct", "boardwalk"))
+  }
+  t_idx <- which(cols == "tunnel")
+  if (length(t_idx) > 0L) {
+    tv <- tolower(as.character(lines[[names(lines)[t_idx[1]]]]))
+    is_sep <- is_sep | (!is.na(tv) & tv %in% c("yes", "true", "1", "building_passage"))
+  }
+  l_idx <- which(cols == "layer")
+  if (length(l_idx) > 0L) {
+    lv <- suppressWarnings(as.numeric(as.character(lines[[names(lines)[l_idx[1]]]])))
+    is_sep <- is_sep | (!is.na(lv) & lv != 0)
+  }
+
+  ground_lines <- lines[!is_sep, ]
+  sep_lines <- lines[is_sep, ]
+  if (nrow(ground_lines) == 0L) return(lines)
+
+  orig_attrs <- sf::st_drop_geometry(ground_lines)
+  noded <- sf::st_node(sf::st_combine(sf::st_geometry(ground_lines)))
+  noded_geom <- sf::st_cast(noded, "LINESTRING", warn = FALSE)
+  if (ncol(orig_attrs) > 0L && length(noded_geom) > 0L) {
+    mid_pts <- sf::st_line_sample(noded_geom, sample = 0.5)
+    parent_idx <- sf::st_nearest_feature(mid_pts, ground_lines)
+    ground_noded <- sf::st_sf(orig_attrs[parent_idx, , drop = FALSE], geometry = noded_geom)
+  } else {
+    ground_noded <- sf::st_as_sf(noded_geom)
+  }
+  sf::st_geometry(ground_noded) <- attr(lines, "sf_column")
+
+  if (nrow(sep_lines) > 0L) rbind(ground_noded, sep_lines) else ground_noded
+}
+
+.compute_edge_travel_times <- function(lines, start_pts, end_pts, lengths_m,
+                                       walk_speed_kmh, speed_fun, steps_factor, elevation) {
+  base_ms <- walk_speed_kmh / 3.6
+  edge_factor <- rep(1.0, nrow(lines))
+
+  cols <- tolower(names(lines))
+  hw_idx <- which(cols %in% c("highway", "class", "road_class"))
+  if (length(hw_idx) > 0L && is.numeric(steps_factor) && is.finite(steps_factor) &&
+      steps_factor > 0 && steps_factor <= 1) {
+    hw_val <- tolower(as.character(lines[[names(lines)[hw_idx[1]]]]))
+    edge_factor[!is.na(hw_val) & hw_val == "steps"] <- steps_factor
+  }
+
+  z_start <- NULL
+  z_end <- NULL
+
+  if (speed_fun != "constant") {
+    if (!is.null(elevation)) {
+      if (inherits(elevation, "SpatRaster") && requireNamespace("terra", quietly = TRUE)) {
+        crs_net <- sf::st_crs(lines)
+        pts_s <- sf::st_sf(geometry = sf::st_sfc(lapply(seq_len(nrow(start_pts)), function(i) sf::st_point(start_pts[i, ])), crs = crs_net))
+        pts_e <- sf::st_sf(geometry = sf::st_sfc(lapply(seq_len(nrow(end_pts)), function(i) sf::st_point(end_pts[i, ])), crs = crs_net))
+        z_start <- as.numeric(terra::extract(elevation, terra::vect(pts_s))[, 2])
+        z_end <- as.numeric(terra::extract(elevation, terra::vect(pts_e))[, 2])
+      }
+    } else {
+      coords <- sf::st_coordinates(lines)
+      if ("Z" %in% colnames(coords)) {
+        lids <- coords[, "L1"]
+        z_start <- coords[!duplicated(lids), "Z"]
+        z_end <- coords[!duplicated(lids, fromLast = TRUE), "Z"]
+      }
+    }
+  }
+
+  if (!is.null(z_start) && !is.null(z_end) &&
+      length(z_start) == nrow(lines) && length(z_end) == nrow(lines) &&
+      any(is.finite(z_start) & is.finite(z_end))) {
+    dz <- z_end - z_start
+    dz[!is.finite(dz)] <- 0.0
+    g_uv <- dz / pmax(1.0, lengths_m)
+    g_vu <- -g_uv
+
+    speed_from_grade <- function(g) {
+      kmh <- if (speed_fun == "tobler") {
+        6.0 * exp(-3.5 * abs(g + 0.05))
+      } else {
+        # Higgins (2021) GPS-calibrated urban pedestrian function (~4.4 km/h flat, peak at -3.3%)
+        4.4 * exp(-3.5 * abs(g + 0.033)) / exp(-3.5 * 0.033)
+      }
+      pmin(2.5, pmax(0.3, (kmh / 3.6))) * edge_factor
+    }
+
+    v_uv <- speed_from_grade(g_uv)
+    v_vu <- speed_from_grade(g_vu)
+    return(list(
+      wt_uv = lengths_m / v_uv,
+      wt_vu = lengths_m / v_vu,
+      directed = TRUE
+    ))
+  }
+
+  wt_flat <- lengths_m / (base_ms * edge_factor)
+  list(wt_uv = wt_flat, wt_vu = wt_flat, directed = FALSE)
 }

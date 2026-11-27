@@ -18,6 +18,29 @@ NULL
 #' @export
 rust_build_csr <- function(n_nodes, u, v, wt, wl) .Call(wrap__rust_build_csr, n_nodes, u, v, wt, wl)
 
+#' Build Compressed Sparse Row (CSR) multigraph representation preserving parallel edges and self-loops.
+#'
+#' @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+#' @param u From-node vector (0-indexed).
+#' @param v To-node vector (0-indexed).
+#' @param wt Travel time in seconds for each edge.
+#' @param wl Physical length in meters for each edge.
+#' @return A named `list` containing CSR arrays and connected-component summaries.
+#' @export
+rust_build_csr_multigraph <- function(n_nodes, u, v, wt, wl) .Call(wrap__rust_build_csr_multigraph, n_nodes, u, v, wt, wl)
+
+#' Build directed Compressed Sparse Row (CSR) graph representation.
+#'
+#' @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+#' @param u From-node vector (0-indexed).
+#' @param v To-node vector (0-indexed).
+#' @param wt_uv Travel time in seconds from u to v.
+#' @param wt_vu Travel time in seconds from v to u.
+#' @param wl Physical length in meters for each edge.
+#' @return A named `list` containing directed CSR arrays and connected-component summaries.
+#' @export
+rust_build_directed_csr <- function(n_nodes, u, v, wt_uv, wt_vu, wl) .Call(wrap__rust_build_directed_csr, n_nodes, u, v, wt_uv, wt_vu, wl)
+
 #' Compute reachable walkable network length in parallel for a set of target nodes.
 #'
 #' @param n_nodes Total number of nodes in graph.
@@ -93,5 +116,23 @@ rust_isochrone_subgraph <- function(n_nodes, head_num, to, wt, wl, src_node, cut
 #' @return A named `list` with numeric `accessible_count` and `min_time_s` vectors, one element per target node. These give weighted reachable POI counts and travel time in seconds to the nearest reachable POI, respectively.
 #' @export
 rust_compute_access_multi <- function(n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, num_threads) .Call(wrap__rust_compute_access_multi, n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, num_threads)
+
+#' Compute POI accessibility with distance-decay weighting and k-nearest mean travel time.
+#'
+#' @param n_nodes Total number of nodes.
+#' @param head_num CSR head array.
+#' @param to CSR destination array.
+#' @param wt CSR travel time array (seconds).
+#' @param target_nodes Indices of nodes to compute accessibility for (0-indexed).
+#' @param poi_nodes Vector of node indices where POIs are situated.
+#' @param poi_weights Vector of weights for each POI.
+#' @param cutoff Travel time cutoff in seconds.
+#' @param decay_type Integer code: 0 = none, 1 = exponential, 2 = gaussian, 3 = linear, 4 = power.
+#' @param decay_param Decay parameter (beta for exp/power, sigma_s for gaussian).
+#' @param k_nearest Number of nearest POIs for mean travel time calculation (>= 1).
+#' @param num_threads Number of worker threads (>= 1).
+#' @return A named `list` with `accessible_score`, `min_time_s`, and `k_nearest_time_s`.
+#' @export
+rust_compute_access_decay <- function(n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, decay_type, decay_param, k_nearest, num_threads) .Call(wrap__rust_compute_access_decay, n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, decay_type, decay_param, k_nearest, num_threads)
 
 # nolint end

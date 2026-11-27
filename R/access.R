@@ -15,7 +15,22 @@
 #'   Default is `NULL` (each POI counts as 1.0).
 #' @param target Character string: `"largest_component"` (default) to evaluate nodes
 #'   in the primary connected component, or `"all"`.
-#' @param n_threads Number of CPU threads to use in parallel, from 1 to 2.
+#' @param decay Distance/time-decay weighting function applied to reachable POIs:
+#'   `"none"` (default, unweighted cumulative count), `"exponential"`
+#'   (`exp(-decay_param * t_min)`), `"gaussian"` (`exp(-0.5 * (t_s / decay_param)^2)`),
+#'   `"linear"` (`max(0, 1 - t_s / cutoff_s)`), or `"power"` (`(1 + t_min)^(-decay_param)`).
+#' @param decay_param Numeric parameter for the decay function. Defaults to `0.15` for
+#'   `"exponential"`, `cutoff_s / 2` for `"gaussian"`, and `1.5` for `"power"`.
+#' @param k_nearest Integer >= 1. Number of nearest POIs to average for
+#'   `k_nearest_time_min` (default `1L`). When `> 1L`, adds `access_<cat>_k_time_min`.
+#' @param method Accessibility method: `"cumulative"` (default, gravity/cumulative
+#'   opportunities) or `"2sfca"` (Two-Step Floating Catchment Area accounting for
+#'   supply capacity vs. local population demand).
+#' @param demand_weights Optional numeric vector of demand weights per network node
+#'   (length `nrow(network$nodes)`) used when `method = "2sfca"`. Defaults to `1.0` per node.
+#' @param access_cost Logical. If `TRUE` (default), adds the Euclidean walking time
+#'   from each POI to its snapped network node to `min_time_min` and `k_nearest_time_min`.
+#' @param n_threads Number of CPU threads to use in parallel (integer >= 1).
 #'   The default is 2, the maximum permitted during CRAN checks.
 #' @param verbose Logical. If `TRUE`, prints execution progress and summary.
 #'
@@ -39,13 +54,28 @@ walk_compute_access <- function(network,
                                 category_col = NULL,
                                 weight_col = NULL,
                                 target = c("largest_component", "all"),
+                                decay = c("none", "exponential", "gaussian", "linear", "power"),
+                                decay_param = NULL,
+                                k_nearest = 1L,
+                                method = c("cumulative", "2sfca"),
+                                demand_weights = NULL,
+                                access_cost = TRUE,
                                 n_threads = 2L,
                                 verbose = TRUE) {
   if (!inherits(network, "walk_network")) {
     cli::cli_abort("{.arg network} must be a {.cls walk_network} object.")
   }
-  if (length(n_threads) != 1L || is.na(n_threads) || n_threads < 1L || n_threads > 2L) {
-    cli::cli_abort("{.arg n_threads} must be a single integer between 1 and 2.")
+  decay <- match.arg(decay)
+  method <- match.arg(method)
+  if (!is.numeric(k_nearest) || length(k_nearest) != 1L || is.na(k_nearest) || k_nearest < 1L) {
+    cli::cli_abort("{.arg k_nearest} must be a single integer >= 1.")
+  }
+  k_nearest <- as.integer(k_nearest)
+  if (!is.numeric(n_threads) || length(n_threads) != 1L || is.na(n_threads) || n_threads < 1L) {
+    cli::cli_abort("{.arg n_threads} must be a single integer >= 1.")
+  }
+  if (!is.numeric(time_min) || length(time_min) != 1L || is.na(time_min) || !is.finite(time_min) || time_min <= 0) {
+    cli::cli_abort("{.arg time_min} must be a single finite, strictly positive number.")
   }
 
   if (!inherits(pois, "sf") && !inherits(pois, "sfc")) {
@@ -62,13 +92,25 @@ walk_compute_access <- function(network,
     pois <- sf::st_transform(pois, sf::st_crs(nodes))
   }
 
-  # Snap POIs to nearest network node
-  nearest_node_indices <- sf::st_nearest_feature(pois, nodes) - 1L # 0-indexed
+  # Snap POIs to nearest network node (preferring giant component when target == "largest_component")
+  snap_candidates <- if (target == "largest_component" && any(nodes$is_giant)) {
+    nodes[nodes$is_giant, ]
+  } else {
+    nodes
+  }
+  nearest_row <- sf::st_nearest_feature(pois, snap_candidates)
+  nearest_node_indices <- as.integer(snap_candidates$node_id[nearest_row])
   pois$snapped_node <- nearest_node_indices
+
+  snap_dist_m <- as.numeric(sf::st_distance(pois, snap_candidates[nearest_row, ], by_element = TRUE))
+  snap_time_min <- if (isTRUE(access_cost)) (snap_dist_m / network$speed_ms) / 60.0 else rep(0.0, nrow(pois))
+  pois$snap_dist_m <- snap_dist_m
 
   # Weights
   weights <- if (!is.null(weight_col) && weight_col %in% names(pois)) {
-    as.numeric(pois[[weight_col]])
+    w <- as.numeric(pois[[weight_col]])
+    w[!is.finite(w) | w < 0] <- 0.0
+    w
   } else {
     rep(1.0, nrow(pois))
   }
@@ -90,7 +132,9 @@ walk_compute_access <- function(network,
 
   # Identify categories
   categories <- if (!is.null(category_col) && category_col %in% names(pois)) {
-    unique(as.character(pois[[category_col]]))
+    cats <- unique(as.character(pois[[category_col]]))
+    cats <- cats[!is.na(cats) & nzchar(cats)]
+    if (length(cats) == 0L) "all_pois" else cats
   } else {
     "all_pois"
   }
@@ -103,31 +147,100 @@ walk_compute_access <- function(network,
       cat_mask <- rep(TRUE, nrow(pois))
       col_prefix <- "pois"
     } else {
-      cat_mask <- as.character(pois[[category_col]]) == cat
+      vals <- as.character(pois[[category_col]])
+      cat_mask <- !is.na(vals) & (vals == cat)
       col_prefix <- tolower(gsub("[^A-Za-z0-9_]+", "_", cat))
     }
 
     sub_poi_nodes <- nearest_node_indices[cat_mask]
     sub_poi_weights <- weights[cat_mask]
+    sub_snap_min <- snap_time_min[cat_mask]
 
-    res <- rust_compute_access_multi(
-      n_nodes = as.integer(n_nodes),
-      head_num = as.numeric(csr$head),
-      to = as.integer(csr$to),
-      wt = as.numeric(csr$wt),
-      target_nodes = as.integer(target_indices),
-      poi_nodes = as.integer(sub_poi_nodes),
-      poi_weights = as.numeric(sub_poi_weights),
-      cutoff = as.numeric(cutoff_s),
-      num_threads = as.integer(n_threads)
+    decay_code <- switch(decay,
+      none = 0L,
+      exponential = 1L,
+      gaussian = 2L,
+      linear = 3L,
+      power = 4L
     )
+    actual_decay_param <- if (!is.null(decay_param) && is.numeric(decay_param) && is.finite(decay_param) && decay_param > 0) {
+      as.numeric(decay_param)
+    } else {
+      switch(decay,
+        exponential = 0.15,
+        gaussian = cutoff_s / 2.0,
+        power = 1.5,
+        1.0
+      )
+    }
+
+    # Two-Step Floating Catchment Area (2SFCA): Step 1 computes supply-to-demand ratio R_j
+    if (method == "2sfca") {
+      dem_nodes <- target_indices
+      dem_w <- if (!is.null(demand_weights) && length(demand_weights) == n_nodes) {
+        w_d <- as.numeric(demand_weights[dem_nodes + 1L])
+        w_d[!is.finite(w_d) | w_d < 0] <- 0.0
+        w_d
+      } else {
+        rep(1.0, length(dem_nodes))
+      }
+      step1 <- rust_compute_access_decay(
+        n_nodes = as.integer(n_nodes),
+        head_num = as.numeric(csr$head),
+        to = as.integer(csr$to),
+        wt = as.numeric(csr$wt),
+        target_nodes = as.integer(sub_poi_nodes),
+        poi_nodes = as.integer(dem_nodes),
+        poi_weights = as.numeric(dem_w),
+        cutoff = as.numeric(cutoff_s),
+        decay_type = as.integer(decay_code),
+        decay_param = as.numeric(actual_decay_param),
+        k_nearest = 1L,
+        num_threads = as.integer(n_threads)
+      )
+      denom <- pmax(1e-9, step1$accessible_score)
+      sub_poi_weights <- sub_poi_weights / denom
+    }
+
+    use_decay_kernel <- (decay != "none") || (k_nearest > 1L) || (method == "2sfca")
+    if (use_decay_kernel) {
+      res <- rust_compute_access_decay(
+        n_nodes = as.integer(n_nodes),
+        head_num = as.numeric(csr$head),
+        to = as.integer(csr$to),
+        wt = as.numeric(csr$wt),
+        target_nodes = as.integer(target_indices),
+        poi_nodes = as.integer(sub_poi_nodes),
+        poi_weights = as.numeric(sub_poi_weights),
+        cutoff = as.numeric(cutoff_s),
+        decay_type = as.integer(decay_code),
+        decay_param = as.numeric(actual_decay_param),
+        k_nearest = as.integer(k_nearest),
+        num_threads = as.integer(n_threads)
+      )
+      count_vals <- res$accessible_score
+    } else {
+      res <- rust_compute_access_multi(
+        n_nodes = as.integer(n_nodes),
+        head_num = as.numeric(csr$head),
+        to = as.integer(csr$to),
+        wt = as.numeric(csr$wt),
+        target_nodes = as.integer(target_indices),
+        poi_nodes = as.integer(sub_poi_nodes),
+        poi_weights = as.numeric(sub_poi_weights),
+        cutoff = as.numeric(cutoff_s),
+        num_threads = as.integer(n_threads)
+      )
+      count_vals <- res$accessible_count
+    }
 
     count_vec <- rep(NA_real_, n_nodes)
-    count_vec[target_indices + 1L] <- res$accessible_count
+    count_vec[target_indices + 1L] <- count_vals
 
+    mean_snap_min <- if (isTRUE(access_cost) && length(sub_snap_min) > 0L) mean(sub_snap_min, na.rm = TRUE) else 0.0
     time_vec <- rep(NA_real_, n_nodes)
-    # Convert seconds to minutes; if NaN, set NA
-    t_min_vals <- res$min_time_s / 60.0
+    # Convert seconds to minutes; add off-network snap cost if enabled
+    t_min_vals <- (res$min_time_s / 60.0) + mean_snap_min
     time_vec[target_indices + 1L] <- t_min_vals
 
     count_colname <- paste0("access_", col_prefix, "_count")
@@ -135,6 +248,12 @@ walk_compute_access <- function(network,
 
     nodes_aug[[count_colname]] <- count_vec
     nodes_aug[[time_colname]] <- time_vec
+
+    if (use_decay_kernel && k_nearest > 1L) {
+      k_vec <- rep(NA_real_, n_nodes)
+      k_vec[target_indices + 1L] <- (res$k_nearest_time_s / 60.0) + mean_snap_min
+      nodes_aug[[paste0("access_", col_prefix, "_k_time_min")]] <- k_vec
+    }
 
     valid_cnts <- count_vec[!is.na(count_vec)]
     summary_list[[cat]] <- list(

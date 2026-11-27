@@ -4,12 +4,20 @@
 \alias{walk_download_osm}
 \title{Download OpenStreetMap Street Network Data}
 \usage{
-walk_download_osm(place_name, buffer_m = 2000)
+walk_download_osm(
+  place_name,
+  buffer_m = 2000,
+  network_type = c("walk", "sidewalk")
+)
 }
 \arguments{
 \item{place_name}{Character. Geographic name to query (e.g. \code{"Curitiba, Brazil"}).}
 
 \item{buffer_m}{Buffer distance in meters around the bounding box. Default is 2000 meters.}
+
+\item{network_type}{Character. \code{"walk"} (default) downloads all walkable streets,
+paths, and connectors; \code{"sidewalk"} focuses on dedicated pedestrian/sidewalk
+infrastructure (\code{footway}, \code{pedestrian}, \code{path}, \code{steps}, \code{living_street}, \code{corridor}).}
 }
 \value{
 An \code{sf} data frame with line geometries.
