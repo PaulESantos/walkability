@@ -1,69 +1,83 @@
 # Changelog
 
-## walkability 0.1.0
+## walkability 0.2.0
 
-CRAN release: 2026-11-17
-
-- Initial release of the `walkability` R package.
-- Implemented multi-threaded Dijkstra kernels in Rust using `extendr`
-  and `rayon` with exact partial-edge credits, multigraph length
-  preservation
-  ([`rust_build_csr_multigraph()`](https://paulesantos.github.io/walkability/reference/rust_build_csr_multigraph.md)),
-  and asymmetric directed travel times
-  ([`rust_build_directed_csr()`](https://paulesantos.github.io/walkability/reference/rust_build_directed_csr.md)).
-- Added
-  [`walk_diagnose_network()`](https://paulesantos.github.io/walkability/reference/walk_diagnose_network.md)
-  for non-destructive street network health inspections using spatial
-  indexing (component connectivity, dead ends, and undershoot
-  detection).
-- Added
+- Added slope-directed walking speeds
+  (`speed_fun = c("constant", "tobler", "higgins")`) in
   [`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md)
-  with shared interior node splitting (`split_shared_nodes`),
-  grade-separated bridge/tunnel/layer protection during planarization,
-  intersection consolidation (`consolidate_tolerance_m`), and optional
-  slope-directed walking speeds
-  (`speed_fun = c("constant", "tobler", "higgins")` with `elevation` DEM
-  or `Z` coordinates and `steps_factor`).
-- Added
+  via `elevation` DEM
+  ([`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html))
+  or 3D `Z` coordinates, plus `steps_factor` impedance for stairways and
+  asymmetric directed CSR
+  ([`rust_build_directed_csr()`](https://paulesantos.github.io/walkability/reference/rust_build_directed_csr.md)).
+- Added multigraph CSR representation
+  ([`rust_build_csr_multigraph()`](https://paulesantos.github.io/walkability/reference/rust_build_csr_multigraph.md))
+  so
   [`walk_compute_reach()`](https://paulesantos.github.io/walkability/reference/walk_compute_reach.md)
-  and
-  [`walk_compute_circuity()`](https://paulesantos.github.io/walkability/reference/walk_compute_circuity.md)
-  (with reproducible `seed`) for reachable walkable network length and
-  actual route detour evaluation.
-- Added
-  [`walk_shortest_path()`](https://paulesantos.github.io/walkability/reference/walk_shortest_path.md)
-  and
-  [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md)
-  (concave hulls, corridor buffers, and mutually disjoint concentric
-  rings).
-- Added
-  [`walk_intersection_density()`](https://paulesantos.github.io/walkability/reference/walk_intersection_density.md),
-  [`walk_aggregate_grid()`](https://paulesantos.github.io/walkability/reference/walk_aggregate_grid.md)
-  (hexagonal and square spatial grids), and
-  [`walk_flag_edge_effect()`](https://paulesantos.github.io/walkability/reference/walk_flag_edge_effect.md)
-  for urban morphology and boundary truncation diagnostics.
-- Added
+  preserves parallel edges and self-loops in reachable street length
+  calculations.
+- Improved
+  [`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md)
+  topology with automatic shared interior node splitting
+  (`split_shared_nodes = TRUE`), grade-separated
+  `bridge`/`tunnel`/`layer` protection during planarization, attribute
+  preservation on noded segments, and nearby intersection consolidation
+  (`consolidate_tolerance_m`).
+- Extended
   [`walk_compute_access()`](https://paulesantos.github.io/walkability/reference/walk_compute_access.md)
-  supporting cumulative opportunities, distance-decay functions
-  (`"exponential"`, `"gaussian"`, `"linear"`, `"power"`), `k_nearest`
-  mean travel times, off-network access cost, and Two-Step Floating
-  Catchment Area (`method = "2sfca"`).
+  with distance/time-decay functions (`"exponential"`, `"gaussian"`,
+  `"linear"`, `"power"`), `k_nearest` mean travel times
+  ([`rust_compute_access_decay()`](https://paulesantos.github.io/walkability/reference/rust_compute_access_decay.md)),
+  off-network snap access cost, and Two-Step Floating Catchment Area
+  (`method = "2sfca"`).
 - Added
   [`walk_score()`](https://paulesantos.github.io/walkability/reference/walk_score.md)
   for composite `0-100` pedestrian walkability scoring combining decayed
   POI accessibility and local street connectivity.
 - Added
+  [`walk_aggregate_grid()`](https://paulesantos.github.io/walkability/reference/walk_aggregate_grid.md)
+  for hexagonal and square spatial grid aggregation and
+  [`walk_flag_edge_effect()`](https://paulesantos.github.io/walkability/reference/walk_flag_edge_effect.md)
+  to identify boundary-truncated peripheral nodes.
+- Added
+  [`walk_download_pois()`](https://paulesantos.github.io/walkability/reference/walk_download_pois.md)
+  for OpenStreetMap amenity retrieval and expanded
+  [`walk_download_osm()`](https://paulesantos.github.io/walkability/reference/walk_download_osm.md)
+  with `buffer_m`, `foot`/`access` filtering, and
+  `network_type = c("walk", "sidewalk")`.
+- Fixed exact node-pair matching in
+  [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md),
+  physical network distance tracking and RNG state restoration (`seed`)
+  in
+  [`walk_compute_circuity()`](https://paulesantos.github.io/walkability/reference/walk_compute_circuity.md),
+  spatial-index undershoot lookup in
+  [`walk_diagnose_network()`](https://paulesantos.github.io/walkability/reference/walk_diagnose_network.md),
+  and unified English labels across
+  [`walk_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_betweenness.md).
+
+## walkability 0.1.0
+
+CRAN release: 2026-11-17
+
+- Initial release of the `walkability` R package.
+- Implemented multi-threaded Dijkstra kernel in Rust using `extendr` and
+  `rayon` with exact partial-edge credits
+  ([`rust_build_csr()`](https://paulesantos.github.io/walkability/reference/rust_build_csr.md),
+  [`rust_compute_reachable_length()`](https://paulesantos.github.io/walkability/reference/rust_compute_reachable_length.md)).
+- Added
+  [`walk_diagnose_network()`](https://paulesantos.github.io/walkability/reference/walk_diagnose_network.md),
+  [`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md),
+  [`walk_compute_reach()`](https://paulesantos.github.io/walkability/reference/walk_compute_reach.md),
+  [`walk_compute_circuity()`](https://paulesantos.github.io/walkability/reference/walk_compute_circuity.md),
+  [`walk_shortest_path()`](https://paulesantos.github.io/walkability/reference/walk_shortest_path.md),
+  [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md),
+  [`walk_intersection_density()`](https://paulesantos.github.io/walkability/reference/walk_intersection_density.md),
+  [`walk_compute_access()`](https://paulesantos.github.io/walkability/reference/walk_compute_access.md),
   [`walk_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_betweenness.md),
   [`walk_scenario_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_scenario_betweenness.md),
   [`walk_scenario_close()`](https://paulesantos.github.io/walkability/reference/walk_scenario_close.md),
   and
-  [`walk_compare_scenarios()`](https://paulesantos.github.io/walkability/reference/walk_compare_scenarios.md)
-  for bottleneck identification and pedestrianization scenario modeling.
-- Added
-  [`walk_download_osm()`](https://paulesantos.github.io/walkability/reference/walk_download_osm.md)
-  (with `buffer_m` and `network_type = c("walk", "sidewalk")`) and
-  [`walk_download_pois()`](https://paulesantos.github.io/walkability/reference/walk_download_pois.md)
-  for automated OpenStreetMap acquisition.
+  [`walk_compare_scenarios()`](https://paulesantos.github.io/walkability/reference/walk_compare_scenarios.md).
 - Added
   [`walk_app()`](https://paulesantos.github.io/walkability/reference/walk_app.md)
   interactive bilingual Shiny + MapLibre GL (`mapgl`) web application,
