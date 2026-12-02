@@ -192,6 +192,12 @@ plot.walk_reach <- function(x, ...) {
 #'
 #' @return A `tibble` with node IDs and calculated detour ratios.
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' circ <- walk_compute_circuity(net, sample_size = 25, time_min = 5, seed = 42)
+#' head(circ)
 walk_compute_circuity <- function(network, sample_size = 500, time_min = 10.0, cutoff_s = NULL, seed = NULL) {
   if (!inherits(network, "walk_network")) {
     cli::cli_abort("{.arg network} must be a {.cls walk_network} object.")
@@ -215,6 +221,13 @@ walk_compute_circuity <- function(network, sample_size = 500, time_min = 10.0, c
 
   sample_n <- min(length(giant_nodes), sample_size)
   if (!is.null(seed)) {
+    has_old_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+    if (has_old_seed) {
+      old_seed <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
+      on.exit(assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+    } else {
+      on.exit(rm(".Random.seed", envir = globalenv()), add = TRUE)
+    }
     set.seed(as.integer(seed))
   }
   sample_nodes <- sample(giant_nodes, sample_n)

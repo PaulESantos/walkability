@@ -27,3 +27,9 @@ Aggregates node-level walkability metrics (reachable network length, intersectio
 morphology, POI accessibility, or composite walk score) onto a regular square
 or hexagonal spatial grid for neighborhood-scale comparison.
 }
+\examples{
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+gr <- walk_aggregate_grid(net, cellsize_m = 300, hex = TRUE)
+print(gr)
+}

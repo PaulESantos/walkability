@@ -250,7 +250,7 @@ test_that("walk_scenario_betweenness evaluates closures and identifies diverted 
   # Top diverted streets table
   expect_true(is.data.frame(sim$top_diverted))
   expect_gt(nrow(sim$top_diverted), 0)
-  expect_true("Incremento (Delta)" %in% names(sim$top_diverted))
+  expect_true("Increase (Delta)" %in% names(sim$top_diverted))
 })
 
 test_that("walk_build_network with crs = 'auto' automatically projects geographic WGS84 data", {
@@ -453,7 +453,8 @@ test_that("Shared interior OSM nodes are split and bridges are protected during 
     geometry = sf::st_sfc(g_line, b_line, crs = 32722)
   )
   net_br <- walk_build_network(
-    sf_bridge, repair = TRUE, planarize = TRUE,
+    sf_bridge,
+    repair = TRUE, planarize = TRUE,
     keep_components = "all", verbose = FALSE
   )
   expect_equal(nrow(net_br$edges), 2L)
@@ -476,7 +477,8 @@ test_that("Slope-directed Tobler/Higgins speed, 2SFCA, circuity seed, and edge_e
     geometry = sf::st_sfc(sf::st_point(c(100, 0)), crs = 32722)
   )
   acc_2sfca <- walk_compute_access(
-    net_tobler, pois = pois, weight_col = "capacity",
+    net_tobler,
+    pois = pois, weight_col = "capacity",
     method = "2sfca", decay = "exponential", verbose = FALSE
   )
   expect_true(all(acc_2sfca$nodes$access_pois_count > 0))
@@ -489,6 +491,3 @@ test_that("Slope-directed Tobler/Higgins speed, 2SFCA, circuity seed, and edge_e
   c2 <- walk_compute_circuity(net_tobler, sample_size = 2L, seed = 42L)
   expect_equal(c1$node_id, c2$node_id)
 })
-
-
-

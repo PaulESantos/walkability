@@ -113,14 +113,15 @@ dens
 
 * **Curated Real-World Datasets**: Out-of-the-box model networks for `streets_cusco`, `streets_lima`, and `streets_arequipa`.
 * **Non-destructive Topological Diagnosis**: `walk_diagnose_network()` inspects user street files, flags isolated islands, and locates near-miss *undershoots* without mutating geometries.
-* **Controlled Geometric Repair**: `walk_build_network()` empowers users to choose whether to planarize crossings and snap dangling endpoints at specified tolerances.
-* **Exact Partial-Edge Dijkstra in Rust**: `walk_compute_reach()` computes exact fractional contributions for boundary edges across all CPU cores with zero heap reallocations.
+* **Controlled Geometric Repair & 3D Slope Speed**: `walk_build_network()` splits shared interior OSM nodes, protects grade-separated bridges/tunnels during planarization, consolidates complex intersections (`consolidate_tolerance_m`), and supports directed uphill/downhill speeds (`speed_fun = c("constant", "tobler", "higgins")`).
+* **Exact Partial-Edge Dijkstra in Rust**: `walk_compute_reach()` computes exact fractional contributions for boundary edges (preserving parallel edges and self-loops) across CPU cores with zero heap reallocations.
 * **Pedestrian Point-to-Point Routing**: `walk_shortest_path()` extracts the exact shortest path geometry, travel time, and route circuity detour ratio.
-* **Isochrone Polygons & Subgraphs**: `walk_isochrone()` generates exact reachable network corridors and concave hull polygons.
-* **Cumulative POI Accessibility**: `walk_compute_access()` counts reachable amenities (schools, healthcare, transit) within travel time budgets using parallel Rust.
-* **Urban Morphology & Intersection Metrics**: `walk_intersection_density()` classifies cul-de-sacs, 3-way T-junctions, 4-way crossings, and intersection density.
-* **Intervention Scenario Simulation**: `walk_scenario_close()` and `walk_compare_scenarios()` model street cuts, closures, and pedestrianization.
-* **Graph Interoperability**: `as_sfnetwork()` and `as_tidygraph()` enable two-way workflows with `sfnetworks` and `tidygraph`.
+* **Isochrone Polygons & Subgraphs**: `walk_isochrone()` generates exact reachable network corridors, concave hull polygons, and mutually disjoint concentric rings.
+* **Decay, 2SFCA Accessibility & Walk Score**: `walk_compute_access()` evaluates cumulative opportunities, distance-decay (`"exponential"`, `"gaussian"`, `"linear"`, `"power"`), `k_nearest` travel times, and Two-Step Floating Catchment Area (`"2sfca"`), while `walk_score()` computes a composite `0-100` index.
+* **Urban Morphology, Spatial Grids & Edge Effects**: `walk_intersection_density()`, `walk_aggregate_grid()` (hexagonal/square grids), and `walk_flag_edge_effect()` analyze intersection structure and boundary truncation.
+* **Centrality & Intervention Scenarios**: `walk_betweenness()`, `walk_scenario_betweenness()`, `walk_scenario_close()`, and `walk_compare_scenarios()` model structural bottlenecks and street closures.
+* **OpenStreetMap Data Ingestion**: `walk_download_osm()` and `walk_download_pois()` automate street-network and amenity retrieval.
+* **Interactive Web App & Interoperability**: `walk_app()` launches a bilingual Shiny + MapLibre GL (`mapgl`) dashboard, and `as_sfnetwork()` / `as_tidygraph()` enable two-way workflows with `sfnetworks` and `tidygraph`.
 * **Publication-Ready Maps**: `walk_plot_reach()` renders clean `ggplot2` visualizations with 2nd–98th percentile scaling and ascending layer stacking.
 
 ---
@@ -135,9 +136,9 @@ You may also analyze a custom street network supplied as an `sf` object or uploa
 
 ## Scope & Limitations
 
-* **Modeled speed**: Assumes a design walking speed of 4.5 km/h (1.25 m/s). It measures structural street connectivity, not observed GPS pedestrian speeds.
-* **Footway availability**: All non-motorway and non-trunk roads are modeled as walkable unless tagged as closed to pedestrians.
-* **Planar topology**: Grade-separated intersections (overpasses) are treated as planar unless explicit elevation tags exist.
+* **Modeled speed**: Defaults to a design walking speed of 4.5 km/h (1.25 m/s) on planar networks, with optional Tobler/Higgins slope-directed speeds when a DEM (`elevation`) or 3D `Z` geometry is supplied.
+* **Footway availability**: Walkable road classes exclude motorways, trunks, and segments tagged `foot = "no"` or `access = "private"`; dedicated sidewalk networks can be queried via `network_type = "sidewalk"`.
+* **Grade separation**: Planarization respects `bridge`, `tunnel`, and `layer` tags when present in the input data.
 
 *Read the complete [Methodology and Model Assumptions](https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html) guide for details.*
 
@@ -146,7 +147,9 @@ You may also analyze a custom street network supplied as an `sf` object or uploa
 ## Documentation & Vignettes
 
 * **[Guía de Inicio Rápido](https://paulesantos.github.io/walkability/articles/walkability-guide.html)**: Complete step-by-step workflow with user-provided datasets, network repair, and diagnostic plots.
-* **[Metodología, Algoritmo Dijkstra en Rust y Supuestos](https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html)**: Mathematical derivation of the partial-edge rule, CSR representation, and 11 modeling limitations.
+* **[Análisis Avanzado: Ruteo, Isócronas, Accesibilidad y Escenarios](https://paulesantos.github.io/walkability/articles/analisis-avanzado.html)**: Routing, concentric isochrones, decayed POI accessibility, composite `walk_score()`, hexagonal grids, and closure scenarios.
+* **[Visualización Cartográfica Avanzada con ggplot2 y patchwork](https://paulesantos.github.io/walkability/articles/visualizacion-avanzada.html)**: Composable `ggplot2` themes, custom vector layers, and multi-panel `patchwork` layouts.
+* **[Metodología, Algoritmo Dijkstra en Rust y Supuestos](https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html)**: Mathematical derivation of the partial-edge rule, CSR representations, and modeling assumptions.
 * **[Resultados de Referencia en Ciudades](https://paulesantos.github.io/walkability/articles/ciudades-referencia.html)**: Benchmark findings and verified network statistics for Cusco, Arequipa, and Lima.
 
 ---

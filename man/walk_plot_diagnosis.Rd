@@ -24,3 +24,8 @@ A \code{ggplot} object.
 Maps the health of a street network, displaying the main connected component
 in neutral tones and highlighting isolated fragments and potential undershoots.
 }
+\examples{
+data(streets_cusco)
+diag <- walk_diagnose_network(streets_cusco, snap_search_radius_m = 5)
+p <- walk_plot_diagnosis(diag)
+}

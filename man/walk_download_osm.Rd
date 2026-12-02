@@ -25,3 +25,10 @@ An \code{sf} data frame with line geometries.
 \description{
 Downloads walkable street networks using OpenStreetMap via the \code{osmdata} package.
 }
+\examples{
+\donttest{
+if (interactive() && requireNamespace("osmdata", quietly = TRUE)) {
+  streets <- walk_download_osm("Miraflores, Lima, Peru", buffer_m = 500)
+}
+}
+}

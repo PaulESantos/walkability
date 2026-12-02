@@ -41,3 +41,9 @@ network length using \code{ggplot2}. Segments are rendered in ascending order so
 dense, high-connectivity areas (yellow) plot on top. The color scale is clipped
 to the 2nd-98th percentiles with saturation arrows for optimal visual contrast.
 }
+\examples{
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+reach <- walk_compute_reach(net, time_min = 5, verbose = FALSE)
+p <- walk_plot_reach(reach)
+}

@@ -7,6 +7,9 @@
 #' @param dark Logical. If `TRUE` (default), uses a sleek dark theme. If `FALSE`, uses a clean white theme.
 #' @return A `ggplot2` theme object that styles plot backgrounds, text, and legends for walkability maps.
 #' @export
+#'
+#' @examples
+#' ggplot2::ggplot() + theme_walkability(dark = FALSE)
 theme_walkability <- function(base_size = 11, base_family = "", dark = TRUE) {
   bg_color <- if (dark) "#0f172a" else "#ffffff"
   text_color <- if (dark) "#f8fafc" else "#0f172a"
@@ -63,6 +66,12 @@ theme_walkability <- function(base_size = 11, base_family = "", dark = TRUE) {
 #'
 #' @return A `ggplot` object.
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' reach <- walk_compute_reach(net, time_min = 5, verbose = FALSE)
+#' p <- walk_plot_reach(reach)
 walk_plot_reach <- function(reach,
                             boundary = NULL,
                             palette = "viridis",
@@ -170,6 +179,11 @@ walk_plot_reach <- function(reach,
 #'
 #' @return A `ggplot` object.
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' diag <- walk_diagnose_network(streets_cusco, snap_search_radius_m = 5)
+#' p <- walk_plot_diagnosis(diag)
 walk_plot_diagnosis <- function(diagnosis,
                                 title = "Street Network Topological Health",
                                 dark = TRUE) {

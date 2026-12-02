@@ -26,6 +26,13 @@
 #'   \item{summary}{Summary statistics (min, mean, median, max, p25, p75).}
 #'   \item{network}{The input `walk_network`.}
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' sample_pois <- net$nodes[seq(1, min(100, nrow(net$nodes)), by = 20), ]
+#' ws <- walk_score(net, pois = sample_pois, time_min = 5, verbose = FALSE)
+#' print(ws)
 walk_score <- function(network,
                        pois,
                        category_col = NULL,

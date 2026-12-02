@@ -26,9 +26,10 @@ Respaldado por un núcleo computacional en **Rust** paralelizado a nivel de hilo
 1. **Ruteo peatonal individual y análisis de circuidad** (`walk_shortest_path`).
 2. **Generación de polígonos de isócronas y subredes alcanzables** (`walk_isochrone`).
 3. **Métricas morfológicas de intersecciones y conectividad urbana** (`walk_intersection_density`).
-4. **Accesibilidad acumulativa a equipamientos urbanos (POIs)** (`walk_compute_access`).
-5. **Simulación de intervenciones urbanas y análisis de escenarios** (`walk_scenario_close`, `walk_compare_scenarios`).
-6. **Interoperabilidad con grafos espaciales** (`as_sfnetwork`, `as_tidygraph`).
+4. **Accesibilidad a equipamientos urbanos (POIs), decaimiento y 2SFCA** (`walk_compute_access`, `walk_score`).
+5. **Agregación espacial en mallas hexagonales y diagnóstico de efecto borde** (`walk_aggregate_grid`, `walk_flag_edge_effect`).
+6. **Simulación de intervenciones urbanas y análisis de escenarios** (`walk_scenario_close`, `walk_compare_scenarios`).
+7. **Interoperabilidad con grafos espaciales** (`as_sfnetwork`, `as_tidygraph`).
 
 En esta viñeta demostraremos el uso de cada una de estas funciones utilizando los conjuntos de datos reales de calles incluidos en el paquete.
 
@@ -172,6 +173,28 @@ Visualización cartográfica del gradiente de accesibilidad:
 
 ```{r}
 plot(acc)
+```
+
+Además del conteo acumulativo, `walk_compute_access()` soporta funciones de decaimiento por tiempo (`"exponential"`, `"gaussian"`, `"linear"`, `"power"`), tiempo promedio a los `k_nearest` equipamientos y el método de competencia oferta-demanda **2SFCA** (`method = "2sfca"`). Por su parte, `walk_score()` sintetiza la accesibilidad multi-categoría con decaimiento y la conectividad local en un puntaje compuesto de `0` a `100`, que puede agregarse en celdas hexagonales con `walk_aggregate_grid()`:
+
+```{r}
+# Índice compuesto de caminabilidad (0 - 100)
+puntaje <- walk_score(
+  network = net,
+  pois = pois_muestra,
+  category_col = "tipo",
+  time_min = 10.0,
+  decay = "exponential",
+  verbose = FALSE
+)
+print(puntaje)
+
+# Agregación barrial en malla hexagonal de 250 m y detección de efecto borde
+malla_hex <- walk_aggregate_grid(puntaje, cellsize_m = 250, hex = TRUE)
+plot(malla_hex)
+
+net_borde <- walk_flag_edge_effect(net, margin_m = 200)
+table(net_borde$nodes$edge_effect)
 ```
 
 ---

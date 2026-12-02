@@ -3667,7 +3667,7 @@ walk_app <- function(network = NULL,
         new_sel <- unique(c(curr, top_id))
         shiny::updateSelectizeInput(session, "scen_edge_select", selected = new_sel)
         shiny::showNotification(
-          if (is_en) sprintf("Selected top critical bottleneck #%s (%s)", top_id, b$top_bottlenecks$Nombre[1]) else sprintf("Se seleccion\u00f3 el cuello de botella cr\u00edtico #%s (%s)", top_id, b$top_bottlenecks$Nombre[1]),
+          if (is_en) sprintf("Selected top critical bottleneck #%s (%s)", top_id, b$top_bottlenecks$Name[1]) else sprintf("Se seleccion\u00f3 el cuello de botella cr\u00edtico #%s (%s)", top_id, b$top_bottlenecks$Name[1]),
           type = "message"
         )
       }
@@ -3788,14 +3788,14 @@ walk_app <- function(network = NULL,
       b <- bw_base_res()
       if (is.null(b) || nrow(b$top_bottlenecks) == 0) return("--")
       top_row <- b$top_bottlenecks[1, ]
-      sprintf("%s [#%s | %.0f]", top_row$Nombre, top_row$`# ID`, top_row$Intermediacion)
+      sprintf("%s [#%s | %.0f]", top_row$Name, top_row$`# ID`, top_row$Betweenness)
     })
 
     output$scen_top_sim_stat <- shiny::renderText({
       s <- bw_sim_res()
       if (is.null(s) || nrow(s$top_diverted) == 0) return("--")
       top_row <- s$top_diverted[1, ]
-      sprintf("%s [#%s | \u0394 %+.0f]", top_row$Nombre, top_row$`# ID`, top_row$`Incremento (Delta)`)
+      sprintf("%s [#%s | \u0394 %+.0f]", top_row$Name, top_row$`# ID`, top_row$`Increase (Delta)`)
     })
 
     output$scen_closed_len <- shiny::renderText({
@@ -3832,8 +3832,8 @@ walk_app <- function(network = NULL,
         return(df)
       }
       tab <- s$top_diverted
-      if (is_en) {
-        names(tab) <- c("Segment ID", "Street / Name", "Base Betweenness", "Sim. Betweenness", "Increase (Delta)", "Relative Increase (%)")[seq_along(names(tab))]
+      if (!is_en && ncol(tab) == 8L) {
+        names(tab) <- c("# ID", "Nombre", "Tipo", "Longitud (m)", "Intermed. Base", "Intermed. Post-Cierre", "Incremento (Delta)", "Norm Post-Cierre")
       }
       tab
     }, striped = TRUE, hover = TRUE, bordered = TRUE)

@@ -16,6 +16,12 @@
 #'   \item{hex}{Logical indicating hexagonal vs square grid.}
 #'   \item{metric_col}{Primary numeric metric column name for plotting.}
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' gr <- walk_aggregate_grid(net, cellsize_m = 300, hex = TRUE)
+#' print(gr)
 walk_aggregate_grid <- function(x, cellsize_m = 250, hex = TRUE) {
   if (!inherits(x, c("walk_network", "walk_reach", "walk_morphology", "walk_access", "walk_score"))) {
     cli::cli_abort("{.arg x} must be a {.cls walk_network}, {.cls walk_reach}, {.cls walk_morphology}, {.cls walk_access}, or {.cls walk_score} object.")
@@ -154,6 +160,12 @@ plot.walk_grid <- function(x, metric = NULL, dark = TRUE, ...) {
 #' @return The input object `x` with `nodes$edge_effect` (`TRUE` if within `margin_m`
 #'   of the boundary) and `nodes$dist_to_boundary_m`.
 #' @export
+#'
+#' @examples
+#' data(streets_cusco)
+#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' net_flagged <- walk_flag_edge_effect(net, margin_m = 250)
+#' table(net_flagged$nodes$edge_effect)
 walk_flag_edge_effect <- function(x, margin_m = 750, boundary = NULL) {
   if (!inherits(x, c("walk_network", "walk_reach", "walk_access", "walk_score"))) {
     cli::cli_abort("{.arg x} must be a {.cls walk_network}, {.cls walk_reach}, {.cls walk_access}, or {.cls walk_score} object.")

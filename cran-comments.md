@@ -21,8 +21,9 @@ This is a resubmission addressing the feedback from the incoming pre-tests (rece
    - The remaining words ('geospatial', 'isochrone', 'walkability', 'Walkability') are standard and recognized GIS / urban planning scientific terminology and the package name itself.
 
 ## Test environments
-- Windows (local and win-builder)
-- Debian Linux (win-builder / rhub / CRAN pretest)
+- Windows 11 x64 (local, R 4.6.2; win-builder devel and release)
+- Debian / Ubuntu Linux (GitHub Actions / CRAN pretest)
+- macOS (GitHub Actions R-CMD-check)
 
 ## R CMD check results
 

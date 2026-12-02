@@ -26,3 +26,10 @@ Downloads urban amenities and points of interest from OpenStreetMap via the
 \code{osmdata} package, converting polygon features (e.g. parks, hospitals, schools)
 into point centroids for pedestrian accessibility analysis.
 }
+\examples{
+\donttest{
+if (interactive() && requireNamespace("osmdata", quietly = TRUE)) {
+  pois <- walk_download_pois("Miraflores, Lima, Peru", categories = c("food", "parks"))
+}
+}
+}

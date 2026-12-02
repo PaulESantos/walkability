@@ -19,3 +19,6 @@ A \code{ggplot2} theme object that styles plot backgrounds, text, and legends fo
 \description{
 Clean theme optimized for geospatial network visualizations with ggplot2.
 }
+\examples{
+ggplot2::ggplot() + theme_walkability(dark = FALSE)
+}

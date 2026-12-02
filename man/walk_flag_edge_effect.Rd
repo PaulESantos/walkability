@@ -24,3 +24,9 @@ Marks network nodes lying within \code{margin_m} meters of the study-area bounda
 (following Gil, 2017), where truncated streets artificially reduce reachable
 length, accessibility, and centrality metrics.
 }
+\examples{
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+net_flagged <- walk_flag_edge_effect(net, margin_m = 250)
+table(net_flagged$nodes$edge_effect)
+}

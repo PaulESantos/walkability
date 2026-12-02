@@ -108,19 +108,26 @@ reference:
       - print.walk_isochrone
       - plot.walk_isochrone
 
-  - title: "Network Morphology & Intersection Density"
-    desc: "Node valence classification, cul-de-sacs, T-junctions, crossroads, and intersection density."
+  - title: "Network Morphology, Spatial Grids & Edge Effects"
+    desc: "Node valence classification, intersection density, spatial grid aggregation, and boundary edge-effect diagnostics."
     contents:
       - walk_intersection_density
       - print.walk_morphology
       - plot.walk_morphology
+      - walk_aggregate_grid
+      - print.walk_grid
+      - plot.walk_grid
+      - walk_flag_edge_effect
 
-  - title: "Facility & POI Accessibility"
-    desc: "Multi-threaded cumulative accessibility to urban amenities (schools, health, transit) within walking time budgets."
+  - title: "Facility Accessibility & Composite Walk Score"
+    desc: "Multi-threaded cumulative, distance-decay, and 2SFCA accessibility to POIs, plus composite 0-100 walkability scoring."
     contents:
       - walk_compute_access
       - print.walk_access
       - plot.walk_access
+      - walk_score
+      - print.walk_score
+      - plot.walk_score
 
   - title: "Intervention Scenarios & Street Closures"
     desc: "Simulate pedestrianization, street cuts, and compare before/after walkability metrics."
@@ -158,16 +165,20 @@ reference:
       - theme_walkability
 
   - title: "Data Ingestion"
-    desc: "Automated street network acquisition from OpenStreetMap."
+    desc: "Automated street network and Point-of-Interest acquisition from OpenStreetMap."
     contents:
       - walk_download_osm
+      - walk_download_pois
 
   - title: "Rust Acceleration Kernels"
     desc: "Low-level compiled Rust routines for CSR conversion and parallel Dijkstra search."
     contents:
       - rust_build_csr
+      - rust_build_csr_multigraph
+      - rust_build_directed_csr
       - rust_compute_reachable_length
       - rust_compute_circuity_sample
       - rust_shortest_path
       - rust_isochrone_subgraph
       - rust_compute_access_multi
+      - rust_compute_access_decay

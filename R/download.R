@@ -10,6 +10,13 @@
 #'
 #' @return An `sf` data frame with line geometries.
 #' @export
+#'
+#' @examples
+#' \donttest{
+#' if (interactive() && requireNamespace("osmdata", quietly = TRUE)) {
+#'   streets <- walk_download_osm("Miraflores, Lima, Peru", buffer_m = 500)
+#' }
+#' }
 walk_download_osm <- function(place_name, buffer_m = 2000, network_type = c("walk", "sidewalk")) {
   network_type <- match.arg(network_type)
   if (!requireNamespace("osmdata", quietly = TRUE)) {
@@ -98,6 +105,13 @@ walk_download_osm <- function(place_name, buffer_m = 2000, network_type = c("wal
 #'
 #' @return An `sf` POINT collection with columns `osm_id`, `name`, `category`, and `geometry`.
 #' @export
+#'
+#' @examples
+#' \donttest{
+#' if (interactive() && requireNamespace("osmdata", quietly = TRUE)) {
+#'   pois <- walk_download_pois("Miraflores, Lima, Peru", categories = c("food", "parks"))
+#' }
+#' }
 walk_download_pois <- function(place_name,
                                categories = c("food", "health", "education", "transit", "parks"),
                                buffer_m = 2000) {

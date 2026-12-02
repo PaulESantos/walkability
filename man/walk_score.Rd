@@ -55,3 +55,10 @@ junction in a street network by combining distance-decayed accessibility to
 urban amenities (POIs) with local street-network connectivity (intersection
 density / node valence).
 }
+\examples{
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+sample_pois <- net$nodes[seq(1, min(100, nrow(net$nodes)), by = 20), ]
+ws <- walk_score(net, pois = sample_pois, time_min = 5, verbose = FALSE)
+print(ws)
+}

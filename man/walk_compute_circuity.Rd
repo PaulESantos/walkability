@@ -32,3 +32,9 @@ Evaluates path directness by comparing network shortest-path distances against
 Euclidean straight-line distances. High circuity signifies indirect, circuitous
 street patterns and cul-de-sacs.
 }
+\examples{
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+circ <- walk_compute_circuity(net, sample_size = 25, time_min = 5, seed = 42)
+head(circ)
+}
