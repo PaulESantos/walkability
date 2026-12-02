@@ -7,8 +7,8 @@
 <title>Análisis Avanzado de Redes Peatonales: Ruteo, Isócronas, Accesibilidad y Simulación • walkability</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.4.10/font.css" rel="stylesheet">
-<link href="../deps/Fira_Code-0.4.10/font.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
@@ -97,8 +97,13 @@ alcanzables</strong> (<code>walk_isochrone</code>).</li>
 <strong>Métricas morfológicas de intersecciones y conectividad
 urbana</strong> (<code>walk_intersection_density</code>).</li>
 <li>
-<strong>Accesibilidad acumulativa a equipamientos urbanos
-(POIs)</strong> (<code>walk_compute_access</code>).</li>
+<strong>Accesibilidad a equipamientos urbanos (POIs), decaimiento y
+2SFCA</strong> (<code>walk_compute_access</code>,
+<code>walk_score</code>).</li>
+<li>
+<strong>Agregación espacial en mallas hexagonales y diagnóstico de
+efecto borde</strong> (<code>walk_aggregate_grid</code>,
+<code>walk_flag_edge_effect</code>).</li>
 <li>
 <strong>Simulación de intervenciones urbanas y análisis de
 escenarios</strong> (<code>walk_scenario_close</code>,
@@ -139,10 +144,10 @@ Zona 19S (<code>EPSG:32719</code>):</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Network</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total nodes: <span style="color: #0000BB;">566</span> (Giant component: <span style="color: #00BB00;">211</span>)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total edges: <span style="color: #0000BB;">234</span> segments (23.2 km)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total nodes: <span style="color: #0000BB;">599</span> (Giant component: <span style="color: #00BB00;">599</span>)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total edges: <span style="color: #0000BB;">793</span> segments (42.0 km)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Walking speed: <span style="color: #00BBBB;">4.5 km/h</span> (1.25 m/s)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Connected components: <span style="color: #BBBB00;">119</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Connected components: <span style="color: #BBBB00;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> CRS: <span style="color: #BB00BB;">EPSG:32719</span></span></span></code></pre></div>
 <hr>
 </div>
@@ -176,11 +181,11 @@ reflejan desvíos obligados por la trama urbana.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">ruta</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Shortest Path</span> <span style="color: #00BBBB;">───────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Origin Node: <span style="color: #0000BB;">1</span> -&gt; Destination Node: <span style="color: #0000BB;">88</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Nodes Visited: <span style="color: #00BB00;">11</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Walking Distance: <span style="color: #BBBB00;">1062.3 m (1.06 km)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Estimated Time: <span style="color: #00BBBB;">14.2 min (850 s)</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Route Circuity: <span style="color: #BB00BB;">1.357</span></span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Origin Node: <span style="color: #0000BB;">0</span> -&gt; Destination Node: <span style="color: #0000BB;">49</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Nodes Visited: <span style="color: #00BB00;">30</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Walking Distance: <span style="color: #BBBB00;">1410.0 m (1.41 km)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Estimated Time: <span style="color: #00BBBB;">19.0 min (1140 s)</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Route Circuity: <span style="color: #BB00BB;">1.529</span></span></span></code></pre></div>
 <p>Podemos visualizar la ruta sobre la red vial usando el método S3
 <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -208,11 +213,11 @@ de buffers aplicados a lo largo de los ejes de calle transitables.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">iso_5m</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Isochrones</span> <span style="color: #00BBBB;">──────────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Origin Node: <span style="color: #0000BB;">1</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Origin Node: <span style="color: #0000BB;">0</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Enveloping Method: <span style="color: #00BBBB;">concave</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Topology Type: <span style="color: #00BB00;">Non-overlapping concentric rings (Disjoint)</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Cutoffs Evaluated: <span style="color: #BBBB00;">5 min</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #00BB00;">[0 - 5 min]</span> Reachable length: 1.36 km | Area: 0.07 km² | Edges: 18</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #00BB00;">[0 - 5 min]</span> Reachable length: 2.54 km | Area: 0.11 km² | Edges: 45</span></span></code></pre></div>
 <p>Visualización del polígono de isócrona y de los tramos de red
 alcanzables:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
@@ -248,14 +253,14 @@ Ortogonalidad:</strong> Proporción de cruces de 4 o más vías.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">morfologia</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Network Morphology &amp; Intersection Density</span> <span style="color: #00BBBB;">───────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total Intersections (≥ 3-way): <span style="color: #00BB00;">79</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Cul-de-sacs (Dead ends, 1-way): <span style="color: #BB0000;">74</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> 3-way Junctions (T-junctions): <span style="color: #00BBBB;">45</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> 4-way+ Crossings (Grid nodes): <span style="color: #0000BB;">34</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Intersection Density: <span style="color: #BBBB00;">33.8 / km²</span> (Convex hull of network nodes)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Cul-de-sac Ratio: <span style="color: #BB00BB;">93.7 % of intersections</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Grid Orthogonality Ratio (4-way+ / Intersections): 43.0 %</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Mean Node Degree: 0.83</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total Intersections (≥ 3-way): <span style="color: #00BB00;">345</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Cul-de-sacs (Dead ends, 1-way): <span style="color: #BB0000;">124</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> 3-way Junctions (T-junctions): <span style="color: #00BBBB;">234</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> 4-way+ Crossings (Grid nodes): <span style="color: #0000BB;">111</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Intersection Density: <span style="color: #BBBB00;">147.7 / km²</span> (Convex hull of network nodes)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Cul-de-sac Ratio: <span style="color: #BB00BB;">35.9 % of intersections</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Grid Orthogonality Ratio (4-way+ / Intersections): 32.2 %</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Mean Node Degree: 2.65</span></span></code></pre></div>
 <p>Visualización espacial de los tipos de cruce e intersecciones:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">morfologia</span><span class="op">)</span></span></code></pre></div>
@@ -294,13 +299,13 @@ simultánea:</p>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Cumulative POI Accessibility</span> <span style="color: #00BBBB;">────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Isochrone Threshold: <span style="color: #0000BB;">5.0 minutes</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Facilities Evaluated: <span style="color: #00BB00;">5</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Evaluated Junctions: <span style="color: #00BBBB;">211</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Salud]</span> Avg reachable: 0.2 | Max: 2 | Reachability coverage: 18.5% of network</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Educación]</span> Avg reachable: 0.1 | Max: 1 | Reachability coverage: 9.0% of</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Evaluated Junctions: <span style="color: #00BBBB;">599</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Salud]</span> Avg reachable: 0.2 | Max: 1 | Reachability coverage: 24.5% of network</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Educación]</span> Avg reachable: 0.2 | Max: 1 | Reachability coverage: 16.2% of</span></span>
 <span><span class="co">#&gt;   network</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Transporte]</span> Avg reachable: 0.2 | Max: 1 | Reachability coverage: 15.6% of</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Transporte]</span> Avg reachable: 0.0 | Max: 1 | Reachability coverage: 2.3% of</span></span>
 <span><span class="co">#&gt;   network</span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Comercio]</span> Avg reachable: 0.1 | Max: 1 | Reachability coverage: 5.2% of</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> <span style="color: #BBBB00;">[Comercio]</span> Avg reachable: 0.1 | Max: 1 | Reachability coverage: 8.3% of</span></span>
 <span><span class="co">#&gt;   network</span></span></code></pre></div>
 <p>La tabla resultante <code>acc$nodes</code> incluye el conteo de
 equipamientos alcanzables y el tiempo mínimo de acceso a pie por cada
@@ -310,23 +315,63 @@ categoría (<code>access_salud_count</code>,
 <code class="sourceCode R"><span><span class="va">cols_acc</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">grep</a></span><span class="op">(</span><span class="st">"^access_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">acc</span><span class="op">$</span><span class="va">nodes</span><span class="op">)</span>, value <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_geometry.html" class="external-link">st_drop_geometry</a></span><span class="op">(</span><span class="va">acc</span><span class="op">$</span><span class="va">nodes</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"node_id"</span>, <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">cols_acc</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   node_id access_salud_count access_salud_min_time_min access_educaci_n_count</span></span>
-<span><span class="co">#&gt; 1       0                 NA                        NA                     NA</span></span>
+<span><span class="co">#&gt; 1       0                  0                       NaN                      0</span></span>
 <span><span class="co">#&gt; 2       1                  0                       NaN                      0</span></span>
 <span><span class="co">#&gt; 3       2                  0                       NaN                      0</span></span>
-<span><span class="co">#&gt; 4       3                 NA                        NA                     NA</span></span>
-<span><span class="co">#&gt; 5       4                 NA                        NA                     NA</span></span>
+<span><span class="co">#&gt; 4       3                  0                       NaN                      1</span></span>
+<span><span class="co">#&gt; 5       4                  1                         0                      0</span></span>
 <span><span class="co">#&gt; 6       5                  0                       NaN                      0</span></span>
 <span><span class="co">#&gt;   access_educaci_n_min_time_min</span></span>
-<span><span class="co">#&gt; 1                            NA</span></span>
+<span><span class="co">#&gt; 1                           NaN</span></span>
 <span><span class="co">#&gt; 2                           NaN</span></span>
 <span><span class="co">#&gt; 3                           NaN</span></span>
-<span><span class="co">#&gt; 4                            NA</span></span>
-<span><span class="co">#&gt; 5                            NA</span></span>
+<span><span class="co">#&gt; 4                      3.968506</span></span>
+<span><span class="co">#&gt; 5                           NaN</span></span>
 <span><span class="co">#&gt; 6                           NaN</span></span></code></pre></div>
 <p>Visualización cartográfica del gradiente de accesibilidad:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">acc</span><span class="op">)</span></span></code></pre></div>
 <p><img src="analisis-avanzado_files/figure-html/unnamed-chunk-11-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p>Además del conteo acumulativo, <code><a href="../reference/walk_compute_access.html">walk_compute_access()</a></code>
+soporta funciones de decaimiento por tiempo (<code>"exponential"</code>,
+<code>"gaussian"</code>, <code>"linear"</code>, <code>"power"</code>),
+tiempo promedio a los <code>k_nearest</code> equipamientos y el método
+de competencia oferta-demanda <strong>2SFCA</strong>
+(<code>method = "2sfca"</code>). Por su parte, <code><a href="../reference/walk_score.html">walk_score()</a></code>
+sintetiza la accesibilidad multi-categoría con decaimiento y la
+conectividad local en un puntaje compuesto de <code>0</code> a
+<code>100</code>, que puede agregarse en celdas hexagonales con
+<code><a href="../reference/walk_aggregate_grid.html">walk_aggregate_grid()</a></code>:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Índice compuesto de caminabilidad (0 - 100)</span></span>
+<span><span class="va">puntaje</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/walk_score.html">walk_score</a></span><span class="op">(</span></span>
+<span>  network <span class="op">=</span> <span class="va">net</span>,</span>
+<span>  pois <span class="op">=</span> <span class="va">pois_muestra</span>,</span>
+<span>  category_col <span class="op">=</span> <span class="st">"tipo"</span>,</span>
+<span>  time_min <span class="op">=</span> <span class="fl">10.0</span>,</span>
+<span>  decay <span class="op">=</span> <span class="st">"exponential"</span>,</span>
+<span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">puntaje</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Composite Score (0-100)</span> <span style="color: #00BBBB;">─────────────────────────────────────────</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Budget: <span style="color: #0000BB;">10.0 min</span> | Decay: <span style="color: #00BBBB;">exponential</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Evaluated Junctions: <span style="color: #00BB00;">599</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Mean Score: <span style="color: #BBBB00;">22.1 / 100</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Median (IQR): 21.6 (17.0 - 28.1)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Range: 3.8 - 38.4</span></span>
+<span></span>
+<span><span class="co"># Agregación barrial en malla hexagonal de 250 m y detección de efecto borde</span></span>
+<span><span class="va">malla_hex</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/walk_aggregate_grid.html">walk_aggregate_grid</a></span><span class="op">(</span><span class="va">puntaje</span>, cellsize_m <span class="op">=</span> <span class="fl">250</span>, hex <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">malla_hex</span><span class="op">)</span></span></code></pre></div>
+<p><img src="analisis-avanzado_files/figure-html/unnamed-chunk-12-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span></span>
+<span><span class="va">net_borde</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/walk_flag_edge_effect.html">walk_flag_edge_effect</a></span><span class="op">(</span><span class="va">net</span>, margin_m <span class="op">=</span> <span class="fl">200</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">net_borde</span><span class="op">$</span><span class="va">nodes</span><span class="op">$</span><span class="va">edge_effect</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; FALSE  TRUE </span></span>
+<span><span class="co">#&gt;   515    84</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -341,7 +386,7 @@ por obras o emergencias?</em></p>
 <code><a href="../reference/walk_scenario_close.html">walk_scenario_close()</a></code> y comparar rigurosamente el impacto
 frente al escenario base mediante
 <code><a href="../reference/walk_compare_scenarios.html">walk_compare_scenarios()</a></code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Simular el cierre de dos tramos viales (por ejemplo, para paseo peatonal o mantenimiento)</span></span>
 <span><span class="va">aristas_cierre</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">12</span><span class="op">)</span></span>
 <span><span class="va">net_proyecto</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/walk_scenario_close.html">walk_scenario_close</a></span><span class="op">(</span></span>
@@ -362,18 +407,18 @@ frente al escenario base mediante
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Scenario Comparison</span> <span style="color: #00BBBB;">─────────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">ℹ</span> Evaluation budget: 5 minutes at 4.5 km/h</span></span>
-<span><span class="co">#&gt;                      Metric   Base Scenario  Delta</span></span>
-<span><span class="co">#&gt;                 Total Edges 234.00   232.00  -2.00</span></span>
-<span><span class="co">#&gt;         Network Length (km)  23.15    22.71  -0.44</span></span>
-<span><span class="co">#&gt;       Giant Component Nodes 211.00   211.00   0.00</span></span>
-<span><span class="co">#&gt;  Total Connected Components 119.00   356.00 237.00</span></span>
-<span><span class="co">#&gt;             Mean Reach (km)   1.90     1.82  -0.08</span></span>
-<span><span class="co">#&gt;              Max Reach (km)   4.42     4.42   0.00</span></span></code></pre></div>
+<span><span class="co">#&gt;                      Metric   Base Scenario Delta</span></span>
+<span><span class="co">#&gt;                 Total Edges 793.00   791.00 -2.00</span></span>
+<span><span class="co">#&gt;         Network Length (km)  41.98    41.73 -0.25</span></span>
+<span><span class="co">#&gt;       Giant Component Nodes 599.00   599.00  0.00</span></span>
+<span><span class="co">#&gt;  Total Connected Components   1.00     1.00  0.00</span></span>
+<span><span class="co">#&gt;             Mean Reach (km)   4.42     4.23 -0.19</span></span>
+<span><span class="co">#&gt;              Max Reach (km)   9.61     9.12 -0.49</span></span></code></pre></div>
 <p>Visualización del impacto y deltas de accesibilidad entre ambos
 escenarios:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">comparacion</span><span class="op">)</span></span></code></pre></div>
-<p><img src="analisis-avanzado_files/figure-html/unnamed-chunk-13-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
+<p><img src="analisis-avanzado_files/figure-html/unnamed-chunk-14-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 <hr>
 </div>
 <div class="section level2">
@@ -383,36 +428,36 @@ escenarios:</p>
 <p>Para integrar <code>walkability</code> con paquetes avanzados de
 análisis de redes espaciales como <code>sfnetworks</code> y
 <code>tidygraph</code>:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Conversión a objeto sfnetwork</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"sfnetworks"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">sfn</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_sfnetwork.html">as_sfnetwork</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">sfn</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; <span style="color: #555555;"># A sfnetwork with</span> <span style="color: #555555;">566</span> <span style="color: #555555;">nodes and</span> <span style="color: #555555;">234</span> <span style="color: #555555;">edges</span></span></span>
+<span><span class="co">#&gt; <span style="color: #555555;"># A sfnetwork with</span> <span style="color: #555555;">599</span> <span style="color: #555555;">nodes and</span> <span style="color: #555555;">793</span> <span style="color: #555555;">edges</span></span></span>
 <span><span class="co"><span style="color: #555555;">#&gt; #</span></span></span>
 <span><span class="co"><span style="color: #555555;">#&gt; # CRS: </span> <span style="color: #555555;">EPSG:32719</span> </span></span>
 <span><span class="co"><span style="color: #555555;">#&gt; #</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; # An undirected multigraph with 356 components with spatially explicit edges</span></span></span>
+<span><span class="co"><span style="color: #555555;">#&gt; # An undirected multigraph with 1 component with spatially explicit edges</span></span></span>
 <span><span class="co"><span style="color: #555555;">#&gt; #</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span><span style="color: #949494;"># Node data: 566 × 4 (active)</span></span></span>
+<span><span class="co"><span style="color: #555555;">#&gt; </span><span style="color: #949494;"># Node data: 599 × 4 (active)</span></span></span>
 <span><span class="co">#&gt;   node_id component is_giant           geometry</span></span>
 <span><span class="co">#&gt;     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;POINT [m]&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>       0       442 FALSE    (178123.7 8503446)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>       1       460 TRUE     (177744.5 8503236)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>       2       460 TRUE     (177510.2 8503648)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>       3       496 FALSE    (178153.6 8503156)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>       4       442 FALSE    (177925.3 8503817)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span>       5       460 TRUE     (177432.4 8503780)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 560 more rows</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>       0       593 TRUE     (177744.5 8503236)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>       1       593 TRUE     (178153.6 8503156)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>       2       593 TRUE     (177925.3 8503817)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span>       3       593 TRUE     (177312.1 8503514)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span>       4       593 TRUE     (177602.4 8503557)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span>       5       593 TRUE       (177215 8503174)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 593 more rows</span></span></span>
 <span><span class="co">#&gt; <span style="color: #555555;">#</span></span></span>
-<span><span class="co"><span style="color: #555555;">#&gt; </span><span style="color: #949494;"># Edge data: 234 × 12</span></span></span>
+<span><span class="co"><span style="color: #555555;">#&gt; </span><span style="color: #949494;"># Edge data: 793 × 12</span></span></span>
 <span><span class="co">#&gt;    from    to osm_id name  highway street_id                  geometry from_node</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;LINESTRING [m]&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     2   366 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         1</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     3   147 48197… Aven… tertia…         3 (177510.2 8503648, 17751…         2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     6   114 48201… Hauq… reside…         6 (177432.4 8503780, 17743…         5</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 231 more rows</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     1   497 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     2   456 48198… Aven… primary         4 (178153.6 8503156, 17814…         1</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     3   259 48198… Siet… reside…         5 (177925.3 8503817, 17792…         2</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 790 more rows</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: to_node &lt;int&gt;, length_m &lt;dbl&gt;, travel_time_s &lt;dbl&gt;,</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;">#   is_giant &lt;lgl&gt;</span></span></span>
 <span></span>
@@ -421,32 +466,32 @@ análisis de redes espaciales como <code>sfnetworks</code> y
 <span>  <span class="va">tg</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_tidygraph.html">as_tidygraph</a></span><span class="op">(</span><span class="va">net</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">tg</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># A tbl_graph: 566 nodes and 234 edges</span></span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tbl_graph: 599 nodes and 793 edges</span></span></span>
 <span><span class="co"><span style="color: #949494;">#&gt; #</span></span></span>
-<span><span class="co"><span style="color: #949494;">#&gt; # An undirected multigraph with 356 components</span></span></span>
+<span><span class="co"><span style="color: #949494;">#&gt; # An undirected multigraph with 1 component</span></span></span>
 <span><span class="co"><span style="color: #949494;">#&gt; #</span></span></span>
-<span><span class="co"><span style="color: #949494;">#&gt; # Node Data: 566 × 4 (active)</span></span></span>
+<span><span class="co"><span style="color: #949494;">#&gt; # Node Data: 599 × 4 (active)</span></span></span>
 <span><span class="co">#&gt;    node_id component is_giant           geometry</span></span>
 <span><span class="co">#&gt;      <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;lgl&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;POINT [m]&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>       0       442 FALSE    (178123.7 8503446)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span>       1       460 TRUE     (177744.5 8503236)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span>       2       460 TRUE     (177510.2 8503648)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span>       3       496 FALSE    (178153.6 8503156)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span>       4       442 FALSE    (177925.3 8503817)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span>       5       460 TRUE     (177432.4 8503780)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span>       6       460 TRUE     (177312.1 8503514)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span>       7       367 FALSE    (177724.3 8503413)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span>       8       368 FALSE    (178002.4 8503664)</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span>       9       460 TRUE     (177493.5 8503190)</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 556 more rows</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span>       0       593 TRUE     (177744.5 8503236)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span>       1       593 TRUE     (178153.6 8503156)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span>       2       593 TRUE     (177925.3 8503817)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span>       3       593 TRUE     (177312.1 8503514)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span>       4       593 TRUE     (177602.4 8503557)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span>       5       593 TRUE       (177215 8503174)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span>       6       593 TRUE       (177258 8503614)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span>       7       593 TRUE     (177037.2 8503334)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span>       8       593 TRUE     (176986.9 8503578)</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span>       9       593 TRUE     (176938.6 8503544)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 589 more rows</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;">#</span></span></span>
-<span><span class="co"><span style="color: #949494;">#&gt; # Edge Data: 234 × 12</span></span></span>
+<span><span class="co"><span style="color: #949494;">#&gt; # Edge Data: 793 × 12</span></span></span>
 <span><span class="co">#&gt;    from    to osm_id name  highway street_id                  geometry from_node</span></span>
 <span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;int&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;int&gt;</span>          <span style="color: #949494; font-style: italic;">&lt;LINESTRING [m]&gt;</span>     <span style="color: #949494; font-style: italic;">&lt;int&gt;</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     2   366 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         1</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     3   147 48197… Aven… tertia…         3 (177510.2 8503648, 17751…         2</span></span>
-<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     6   114 48201… Hauq… reside…         6 (177432.4 8503780, 17743…         5</span></span>
-<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 231 more rows</span></span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span>     1   497 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span>     2   456 48198… Aven… primary         4 (178153.6 8503156, 17814…         1</span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span>     3   259 48198… Siet… reside…         5 (177925.3 8503817, 17792…         2</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 790 more rows</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;"># ℹ 4 more variables: to_node &lt;int&gt;, length_m &lt;dbl&gt;, travel_time_s &lt;dbl&gt;,</span></span></span>
 <span><span class="co">#&gt; <span style="color: #949494;">#   is_giant &lt;lgl&gt;</span></span></span></code></pre></div>
 <p>Esta interoperabilidad bidireccional permite utilizar algoritmos de

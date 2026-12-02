@@ -16,6 +16,12 @@ walk_compute_access(
   category_col = NULL,
   weight_col = NULL,
   target = c("largest_component", "all"),
+  decay = c("none", "exponential", "gaussian", "linear", "power"),
+  decay_param = NULL,
+  k_nearest = 1L,
+  method = c("cumulative", "2sfca"),
+  demand_weights = NULL,
+  access_cost = TRUE,
   n_threads = 2L,
   verbose = TRUE
 )
@@ -52,10 +58,49 @@ walk_compute_access(
   Character string: `"largest_component"` (default) to evaluate nodes in
   the primary connected component, or `"all"`.
 
+- decay:
+
+  Distance/time-decay weighting function applied to reachable POIs:
+  `"none"` (default, unweighted cumulative count), `"exponential"`
+  (`exp(-decay_param * t_min)`), `"gaussian"`
+  (`exp(-0.5 * (t_s / decay_param)^2)`), `"linear"`
+  (`max(0, 1 - t_s / cutoff_s)`), or `"power"`
+  (`(1 + t_min)^(-decay_param)`).
+
+- decay_param:
+
+  Numeric parameter for the decay function. Defaults to `0.15` for
+  `"exponential"`, `cutoff_s / 2` for `"gaussian"`, and `1.5` for
+  `"power"`.
+
+- k_nearest:
+
+  Integer \>= 1. Number of nearest POIs to average for
+  `k_nearest_time_min` (default `1L`). When `> 1L`, adds
+  `access_<cat>_k_time_min`.
+
+- method:
+
+  Accessibility method: `"cumulative"` (default, gravity/cumulative
+  opportunities) or `"2sfca"` (Two-Step Floating Catchment Area
+  accounting for supply capacity vs. local population demand).
+
+- demand_weights:
+
+  Optional numeric vector of demand weights per network node (length
+  `nrow(network$nodes)`) used when `method = "2sfca"`. Defaults to `1.0`
+  per node.
+
+- access_cost:
+
+  Logical. If `TRUE` (default), adds the Euclidean walking time from
+  each POI to its snapped network node to `min_time_min` and
+  `k_nearest_time_min`.
+
 - n_threads:
 
-  Number of CPU threads to use in parallel, from 1 to 2. The default is
-  2, the maximum permitted during CRAN checks.
+  Number of CPU threads to use in parallel (integer \>= 1). The default
+  is 2, the maximum permitted during CRAN checks.
 
 - verbose:
 
@@ -98,7 +143,7 @@ print(acc)
 #> ── Walkability Cumulative POI Accessibility ────────────────────────────────────
 #> ✔ Isochrone Threshold: 5.0 minutes
 #> ✔ Facilities Evaluated: 5
-#> ✔ Evaluated Junctions: 249
-#> • [all_pois] Avg reachable: 0.6 | Max: 2 | Reachability coverage: 50.2% of
+#> ✔ Evaluated Junctions: 592
+#> • [all_pois] Avg reachable: 1.0 | Max: 3 | Reachability coverage: 68.6% of
 #>   network
 ```

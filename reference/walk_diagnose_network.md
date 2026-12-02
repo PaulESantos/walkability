@@ -102,7 +102,7 @@ a fast disjoint-set (Union-Find) algorithm implemented in Rust:
     1 mm precision.
 
 2.  The giant component is determined as the component with the largest
-    total network length.
+    number of connected nodes.
 
 3.  Any edge where neither endpoint connects to the giant component is
     labeled as an isolated edge.

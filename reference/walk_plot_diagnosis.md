@@ -32,3 +32,11 @@ walk_plot_diagnosis(
 ## Value
 
 A `ggplot` object.
+
+## Examples
+
+``` r
+data(streets_cusco)
+diag <- walk_diagnose_network(streets_cusco, snap_search_radius_m = 5)
+p <- walk_plot_diagnosis(diag)
+```

@@ -45,8 +45,8 @@ walk_compute_reach(
 
 - n_threads:
 
-  Number of CPU threads to use in parallel, from 1 to 2. The default is
-  2, the maximum permitted during CRAN checks.
+  Number of CPU threads to use in parallel (integer \>= 1). The default
+  is 2, the maximum permitted during CRAN checks.
 
 - verbose:
 
@@ -92,9 +92,9 @@ print(reach)
 #> 
 #> ── Walkability Reachable Network Length ────────────────────────────────────────
 #> ✔ Isochrone Budget: 5.0 minutes (~375 m at 4.5 km/h)
-#> ✔ Evaluated Nodes: 249
-#> • Average Reach: 2.29 km
-#> • Highest Reach: 4.91 km
-#> • Lowest Reach: 0.37 km
-#> • 5th-95th percentile: 0.4 - 4.4 km
+#> ✔ Evaluated Nodes: 592
+#> • Average Reach: 6.03 km
+#> • Highest Reach: 10.17 km
+#> • Lowest Reach: 0.30 km
+#> • 5th-95th percentile: 1.2 - 9.9 km
 ```

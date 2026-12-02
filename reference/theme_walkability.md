@@ -28,3 +28,9 @@ theme_walkability(base_size = 11, base_family = "", dark = TRUE)
 
 A `ggplot2` theme object that styles plot backgrounds, text, and legends
 for walkability maps.
+
+## Examples
+
+``` r
+ggplot2::ggplot() + theme_walkability(dark = FALSE)
+```

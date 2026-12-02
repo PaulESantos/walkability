@@ -45,7 +45,9 @@ Histórico de Cusco (`streets_cusco`):
 
 library(walkability)
 library(ggplot2)
-library(patchwork)
+if (requireNamespace("patchwork", quietly = TRUE)) {
+  library(patchwork)
+}
 library(sf)
 
 # Cargar la red modelo del Centro Histórico de Cusco

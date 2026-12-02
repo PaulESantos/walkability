@@ -117,23 +117,23 @@ if (requireNamespace("igraph", quietly = TRUE)) {
   print(bw)
 }
 #> 
-#> ── Walkability: Centralidad de Intermediación (Edge Betweenness) ───────────────
-#> ℹ Tramos evaluados: 288 | Radio: Global | Snap: 0m
-#> ℹ Intermediación máxima: 8310 | Media: 1331.6
+#> ── Walkability: Edge Betweenness Centrality ────────────────────────────────────
+#> ℹ Evaluated segments: 809 | Radius: Global | Snap: 0m
+#> ℹ Max betweenness: 24737 | Mean: 4040.3
 #> 
-#> ── Top Cuellos de Botella Estructurales: ──
+#> ── Top Structural Bottlenecks: ──
 #> 
-#>  # ID                 Nombre        Tipo Longitud (m) Intermediacion
-#>    53     Cuesta de San Blas residential        123.9           8310
-#>    21           Hatunrumiyoc  pedestrian        109.5           7515
-#>    94        Calle Plazoleta residential         59.1           7024
-#>   182        Calle Plazoleta       steps         14.4           6860
-#>   213 Santa Catalina Angosta residential         30.4           6792
-#>  Norm (0-100) Percentil     Clasificacion
-#>        100.00      100% Crítico (Top 10%)
-#>         90.43     99.7% Crítico (Top 10%)
-#>         84.52     99.3% Crítico (Top 10%)
-#>         82.55       99% Crítico (Top 10%)
-#>         81.73     98.6% Crítico (Top 10%)
-#> ! Nota: Mide centralidad de ruteo potencial en la red. No es aforo ni predicción de congestión.
+#>  # ID               Name        Type Length (m) Betweenness Norm (0-100)
+#>   302 Pampa del Castillo residential      155.7       24737       100.00
+#>   306       Hatunrumiyoc  pedestrian       73.9       24545        99.22
+#>   307       Hatunrumiyoc  pedestrian       35.6       24286        98.18
+#>   437         Mut'uchaka residential       53.0       23690        95.77
+#>   438         Mut'uchaka residential        2.9       23659        95.64
+#>  Percentile     Classification
+#>        100% Critical (Top 10%)
+#>       99.9% Critical (Top 10%)
+#>       99.8% Critical (Top 10%)
+#>       99.6% Critical (Top 10%)
+#>       99.5% Critical (Top 10%)
+#> ! Note: Measures structural shortest-path centrality, not observed traffic volume or congestion.
 ```

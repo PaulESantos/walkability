@@ -106,6 +106,6 @@ print(iso)
 #> ✔ Enveloping Method: concave
 #> ✔ Topology Type: Non-overlapping concentric rings (Disjoint)
 #> ✔ Cutoffs Evaluated: 5 min, 10 min
-#> • [0 - 5 min] Reachable length: 3.04 km | Area: 0.31 km² | Edges: 53
-#> • [5 - 10 min] Reachable length: 10.36 km | Area: 0.56 km² | Edges: 123
+#> • [0 - 5 min] Reachable length: 4.47 km | Area: 0.23 km² | Edges: 88
+#> • [5 - 10 min] Reachable length: 17.64 km | Area: 0.59 km² | Edges: 493
 ```

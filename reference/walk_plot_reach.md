@@ -61,3 +61,12 @@ walk_plot_reach(
 ## Value
 
 A `ggplot` object.
+
+## Examples
+
+``` r
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+reach <- walk_compute_reach(net, time_min = 5, verbose = FALSE)
+p <- walk_plot_reach(reach)
+```

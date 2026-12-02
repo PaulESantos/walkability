@@ -7,8 +7,8 @@
 <title>Guía de Inicio Rápido: Análisis de Caminabilidad Urbana con walkability • walkability</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.4.10/font.css" rel="stylesheet">
-<link href="../deps/Fira_Code-0.4.10/font.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
@@ -164,10 +164,10 @@ aplicar reparaciones geométricas mediante los argumentos
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">red_limpia</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Network</span> <span style="color: #00BBBB;">─────────────────────────────────────────────────────────</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total nodes: <span style="color: #0000BB;">822</span> (Giant component: <span style="color: #00BB00;">807</span>)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total edges: <span style="color: #0000BB;">1082</span> segments (38.2 km)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total nodes: <span style="color: #0000BB;">815</span> (Giant component: <span style="color: #00BB00;">815</span>)</span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Total edges: <span style="color: #0000BB;">1091</span> segments (38.3 km)</span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Walking speed: <span style="color: #00BBBB;">4.5 km/h</span> (1.25 m/s)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Connected components: <span style="color: #BBBB00;">5</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Connected components: <span style="color: #BBBB00;">1</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> CRS: <span style="color: #BB00BB;">EPSG:32719</span></span></span></code></pre></div>
 <hr>
 </div>
@@ -193,11 +193,11 @@ rule</em>), ejecutado en paralelo en Rust con la librería
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">──</span> <span style="font-weight: bold;">Walkability Reachable Network Length</span> <span style="color: #00BBBB;">────────────────────────────────────────</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Isochrone Budget: <span style="color: #0000BB;">10.0 minutes</span> (~750 m at 4.5 km/h)</span></span>
-<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Evaluated Nodes: <span style="color: #00BB00;">807</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Average Reach: <span style="color: #BBBB00;">19.04 km</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Highest Reach: <span style="color: #00BB00;">28.08 km</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BB00;">✔</span> Evaluated Nodes: <span style="color: #00BB00;">815</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Average Reach: <span style="color: #BBBB00;">18.54 km</span></span></span>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Highest Reach: <span style="color: #00BB00;">27.41 km</span></span></span>
 <span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> Lowest Reach: <span style="color: #BB0000;">0.75 km</span></span></span>
-<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 5th-95th percentile: 7.8 - 27.4 km</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #00BBBB;">•</span> 5th-95th percentile: 6.7 - 26.8 km</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
@@ -229,7 +229,7 @@ peatonales frente a distancias euclidianas:</p>
 <code class="sourceCode R"><span><span class="va">circuidad</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/walk_compute_circuity.html">walk_compute_circuity</a></span><span class="op">(</span><span class="va">red_limpia</span>, sample_size <span class="op">=</span> <span class="fl">50</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">circuidad</span><span class="op">$</span><span class="va">mean_circuity</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
-<span><span class="co">#&gt;   1.190   1.226   1.260   1.285   1.301   1.743</span></span></code></pre></div>
+<span><span class="co">#&gt;   1.175   1.234   1.259   1.283   1.286   2.099</span></span></code></pre></div>
 <p>Valores cercanos a <code>1.0</code> reflejan una retícula directa y
 eficiente; valores sustancialmente superiores evidencian rodeos
 obligados por cul-de-sacs o barreras físicas.</p>

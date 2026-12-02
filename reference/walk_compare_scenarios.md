@@ -43,11 +43,11 @@ print(comp)
 #> 
 #> ── Walkability Scenario Comparison ─────────────────────────────────────────────
 #> ℹ Evaluation budget: 5 minutes at 4.5 km/h
-#>                      Metric   Base Scenario  Delta
-#>                 Total Edges 288.00   286.00  -2.00
-#>         Network Length (km)  27.32    27.24  -0.08
-#>       Giant Component Nodes 249.00   249.00   0.00
-#>  Total Connected Components 125.00   314.00 189.00
-#>             Mean Reach (km)   2.29     2.25  -0.04
-#>              Max Reach (km)   4.91     4.90  -0.01
+#>                      Metric   Base Scenario Delta
+#>                 Total Edges 809.00   807.00 -2.00
+#>         Network Length (km)  39.27    39.03 -0.24
+#>       Giant Component Nodes 592.00   592.00  0.00
+#>  Total Connected Components   1.00     1.00  0.00
+#>             Mean Reach (km)   6.03     5.95 -0.08
+#>              Max Reach (km)  10.17    10.13 -0.04
 ```

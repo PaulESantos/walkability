@@ -50,37 +50,48 @@ fusionar tramos de calle no altera el valor total medido.
 
 ------------------------------------------------------------------------
 
-## 3. Modelo de Velocidad Peatonal
+## 3. Modelo de Velocidad Peatonal y Pendiente
 
-El paquete utiliza una velocidad constante de diseño peatonal:
+Por defecto,
+[`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md)
+utiliza una velocidad de diseño peatonal configurable
+(`walk_speed_kmh = 4.5`, equivalente a $`1.25\text{ m/s}`$):
 ``` math
-v_{\text{walk}} = 4.5\text{ km/h} \quad (\approx 1.25\text{ m/s})
+\text{travel\_time\_s} = \frac{\text{length\_m}}{v_{\text{walk}} / 3.6}
 ```
 
-El tiempo de recorrido de cada segmento en segundos se calcula como:
-``` math
-\text{travel\_time\_s} = \frac{\text{length\_m}}{1.25}
-```
-
-Un presupuesto de 10 minutos (600 segundos) equivale a una distancia
-máxima teórica de **~750 metros** a lo largo de la red.
+Un presupuesto de 10 minutos ($`600\text{ s}`$) a $`4.5\text{ km/h}`$
+equivale a un radio máximo en red de **~750 metros**. Además, cuando se
+dispone de un modelo digital de elevación (`elevation`, `SpatRaster` de
+`terra`) o geometrías tridimensionales (`LINESTRING Z`), se pueden
+activar funciones de velocidad dirigidas por pendiente
+(`speed_fun = "tobler"` o `"higgins"`), generando tiempos asimétricos de
+subida y bajada, así como un factor reductor en escaleras
+(`steps_factor = 0.5`).
 
 ------------------------------------------------------------------------
 
 ## 4. Implementación del Motor en Rust
 
 El algoritmo de Dijkstra se ejecuta en paralelo en **Rust** (usando
-`rayon` y la estructura `CSR` - *Compressed Sparse Row*):
+`rayon` y estructuras `CSR` - *Compressed Sparse Row*):
 
 1.  **Reutilización de memoria local:** Cada hilo de ejecución posee
-    arrays de trabajo preasignados (`scratch memory`). Las búsquedas
+    arreglos de trabajo preasignados (`DijkstraScratch`). Las búsquedas
     toman tiempo proporcional al subgrafo alcanzado $`O(k \log k)`$ con
-    $`k \ll N`$, evitando reasignar vectores gigantes en cada nodo.
-2.  **Colapso de aristas paralelas:** Se conservan las aristas de menor
-    tiempo entre cada par de nodos y se eliminan los auto-bucles
-    (*self-loops*).
-3.  **Componente gigante:** Se utiliza un algoritmo *Union-Find* para
-    aislar la componente conexa principal de fragmentos huérfanos.
+    $`k \ll N`$, evitando reasignar vectores globales en cada nodo.
+2.  **Doble representación CSR (ruteo vs. alcance):** Para ruteo óptimo
+    (`rust_build_csr`) se conserva el arco de menor tiempo entre cada
+    par de nodos; para longitud alcanzable (`rust_build_csr_multigraph`)
+    se preservan aristas paralelas y auto-bucles (*self-loops*),
+    evitando subestimar la longitud física en calzadas dobles o pasajes
+    en bucle, y `rust_build_directed_csr` soporta grafos dirigidos por
+    pendiente.
+3.  **Componente gigante y protección de desniveles:** Se utiliza
+    *Union-Find* para aislar la componente conexa principal, se dividen
+    automáticamente nodos interiores compartidos
+    (`split_shared_nodes = TRUE`) y se respetan etiquetas `bridge`,
+    `tunnel` y `layer` durante la planarización.
 
 ------------------------------------------------------------------------
 

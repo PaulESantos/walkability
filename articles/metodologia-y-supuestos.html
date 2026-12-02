@@ -7,8 +7,8 @@
 <title>Metodología, Algoritmo Dijkstra en Rust y Supuestos del Modelo • walkability</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.4.10/font.css" rel="stylesheet">
-<link href="../deps/Fira_Code-0.4.10/font.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Nunito_Sans-0.5.0/font.css" rel="stylesheet">
+<link href="../deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet">
@@ -127,40 +127,59 @@ valor total medido.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="modelo-de-velocidad-peatonal">3. Modelo de Velocidad Peatonal<a class="anchor" aria-label="anchor" href="#modelo-de-velocidad-peatonal"></a>
+<h2 id="modelo-de-velocidad-peatonal-y-pendiente">3. Modelo de Velocidad Peatonal y Pendiente<a class="anchor" aria-label="anchor" href="#modelo-de-velocidad-peatonal-y-pendiente"></a>
 </h2>
-<p>El paquete utiliza una velocidad constante de diseño peatonal:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mtext mathvariant="normal">walk</mtext></msub><mo>=</mo><mn>4.5</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> km/h</mtext></mrow><mspace width="1.0em"></mspace><mo stretchy="false" form="prefix">(</mo><mo>≈</mo><mn>1.25</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> m/s</mtext></mrow><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">v_{\text{walk}} = 4.5\text{ km/h} \quad (\approx 1.25\text{ m/s})</annotation></semantics></math></p>
-<p>El tiempo de recorrido de cada segmento en segundos se calcula como:
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">travel_time_s</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">length_m</mtext><mn>1.25</mn></mfrac></mrow><annotation encoding="application/x-tex">\text{travel\_time\_s} = \frac{\text{length\_m}}{1.25}</annotation></semantics></math></p>
-<p>Un presupuesto de 10 minutos (600 segundos) equivale a una distancia
-máxima teórica de <strong>~750 metros</strong> a lo largo de la red.</p>
+<p>Por defecto, <code><a href="../reference/walk_build_network.html">walk_build_network()</a></code> utiliza una velocidad
+de diseño peatonal configurable (<code>walk_speed_kmh = 4.5</code>,
+equivalente a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.25</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> m/s</mtext></mrow></mrow><annotation encoding="application/x-tex">1.25\text{ m/s}</annotation></semantics></math>):
+<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">travel_time_s</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">length_m</mtext><mrow><msub><mi>v</mi><mtext mathvariant="normal">walk</mtext></msub><mi>/</mi><mn>3.6</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{travel\_time\_s} = \frac{\text{length\_m}}{v_{\text{walk}} / 3.6}</annotation></semantics></math></p>
+<p>Un presupuesto de 10 minutos
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>600</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> s</mtext></mrow></mrow><annotation encoding="application/x-tex">600\text{ s}</annotation></semantics></math>)
+a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.5</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> km/h</mtext></mrow></mrow><annotation encoding="application/x-tex">4.5\text{ km/h}</annotation></semantics></math>
+equivale a un radio máximo en red de <strong>~750 metros</strong>.
+Además, cuando se dispone de un modelo digital de elevación
+(<code>elevation</code>, <code>SpatRaster</code> de <code>terra</code>)
+o geometrías tridimensionales (<code>LINESTRING Z</code>), se pueden
+activar funciones de velocidad dirigidas por pendiente
+(<code>speed_fun = "tobler"</code> o <code>"higgins"</code>), generando
+tiempos asimétricos de subida y bajada, así como un factor reductor en
+escaleras (<code>steps_factor = 0.5</code>).</p>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="implementación-del-motor-en-rust">4. Implementación del Motor en Rust<a class="anchor" aria-label="anchor" href="#implementaci%C3%B3n-del-motor-en-rust"></a>
 </h2>
 <p>El algoritmo de Dijkstra se ejecuta en paralelo en
-<strong>Rust</strong> (usando <code>rayon</code> y la estructura
+<strong>Rust</strong> (usando <code>rayon</code> y estructuras
 <code>CSR</code> - <em>Compressed Sparse Row</em>):</p>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Reutilización de memoria local:</strong> Cada hilo de
-ejecución posee arrays de trabajo preasignados
-(<code>scratch memory</code>). Las búsquedas toman tiempo proporcional
+ejecución posee arreglos de trabajo preasignados
+(<code>DijkstraScratch</code>). Las búsquedas toman tiempo proporcional
 al subgrafo alcanzado
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><mi>k</mi><mrow><mi mathvariant="normal">log</mi><mo>⁡</mo></mrow><mi>k</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(k \log k)</annotation></semantics></math>
 con
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>≪</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">k \ll N</annotation></semantics></math>,
-evitando reasignar vectores gigantes en cada nodo.</li>
+evitando reasignar vectores globales en cada nodo.</li>
 <li>
-<strong>Colapso de aristas paralelas:</strong> Se conservan las
-aristas de menor tiempo entre cada par de nodos y se eliminan los
-auto-bucles (<em>self-loops</em>).</li>
+<strong>Doble representación CSR (ruteo vs. alcance):</strong> Para
+ruteo óptimo (<code>rust_build_csr</code>) se conserva el arco de menor
+tiempo entre cada par de nodos; para longitud alcanzable
+(<code>rust_build_csr_multigraph</code>) se preservan aristas paralelas
+y auto-bucles (<em>self-loops</em>), evitando subestimar la longitud
+física en calzadas dobles o pasajes en bucle, y
+<code>rust_build_directed_csr</code> soporta grafos dirigidos por
+pendiente.</li>
 <li>
-<strong>Componente gigante:</strong> Se utiliza un algoritmo
-<em>Union-Find</em> para aislar la componente conexa principal de
-fragmentos huérfanos.</li>
+<strong>Componente gigante y protección de desniveles:</strong> Se
+utiliza <em>Union-Find</em> para aislar la componente conexa principal,
+se dividen automáticamente nodos interiores compartidos
+(<code>split_shared_nodes = TRUE</code>) y se respetan etiquetas
+<code>bridge</code>, <code>tunnel</code> y <code>layer</code> durante la
+planarización.</li>
 </ol>
 <hr>
 </div>

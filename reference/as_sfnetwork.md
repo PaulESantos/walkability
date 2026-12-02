@@ -41,30 +41,30 @@ if (requireNamespace("sfnetworks", quietly = TRUE)) {
   sfn <- as_sfnetwork(net)
   print(sfn)
 }
-#> # A sfnetwork with 562 nodes and 288 edges
+#> # A sfnetwork with 592 nodes and 809 edges
 #> #
 #> # CRS:  EPSG:32719 
 #> #
-#> # An undirected multigraph with 314 components with spatially explicit edges
+#> # An undirected multigraph with 1 component with spatially explicit edges
 #> #
-#> # Node data: 562 × 4 (active)
+#> # Node data: 592 × 4 (active)
 #>   node_id component is_giant           geometry
 #>     <int>     <int> <lgl>           <POINT [m]>
-#> 1       0       411 TRUE     (178123.7 8503446)
-#> 2       1       411 TRUE     (177744.5 8503236)
-#> 3       2       411 TRUE     (177513.6 8503650)
-#> 4       3       411 TRUE     (178153.6 8503156)
-#> 5       4       411 TRUE     (177922.9 8503815)
-#> 6       5       411 TRUE     (177437.7 8503781)
-#> # ℹ 556 more rows
+#> 1       0       585 TRUE     (177744.5 8503236)
+#> 2       1       585 TRUE     (178153.6 8503156)
+#> 3       2       585 TRUE     (177922.9 8503815)
+#> 4       3       585 TRUE     (177312.1 8503514)
+#> 5       4       585 TRUE     (177600.8 8503559)
+#> 6       5       585 TRUE       (177215 8503174)
+#> # ℹ 586 more rows
 #> #
-#> # Edge data: 288 × 12
+#> # Edge data: 809 × 12
 #>    from    to osm_id name  highway street_id                  geometry from_node
 #>   <int> <int> <chr>  <chr> <chr>       <int>          <LINESTRING [m]>     <int>
-#> 1     1    89 48191… Lima… primary         1 (178123.7 8503446, 17812…         0
-#> 2     2   375 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         1
-#> 3     3   142 48197… Aven… tertia…         3 (177513.6 8503650, 17751…         2
-#> # ℹ 285 more rows
+#> 1     1   528 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0
+#> 2     2   476 48198… Aven… primary         4 (178153.6 8503156, 17814…         1
+#> 3     3   271 48198… Siet… reside…         5 (177922.9 8503815, 17792…         2
+#> # ℹ 806 more rows
 #> # ℹ 4 more variables: to_node <int>, length_m <dbl>, travel_time_s <dbl>,
 #> #   is_giant <lgl>
 ```

@@ -94,10 +94,10 @@ red_limpia <- walk_build_network(
 print(red_limpia)
 #> 
 #> ── Walkability Network ─────────────────────────────────────────────────────────
-#> ✔ Total nodes: 822 (Giant component: 807)
-#> ✔ Total edges: 1082 segments (38.2 km)
+#> ✔ Total nodes: 815 (Giant component: 815)
+#> ✔ Total edges: 1091 segments (38.3 km)
 #> ✔ Walking speed: 4.5 km/h (1.25 m/s)
-#> ✔ Connected components: 5
+#> ✔ Connected components: 1
 #> ✔ CRS: EPSG:32719
 ```
 
@@ -124,11 +124,11 @@ print(metricas)
 #> 
 #> ── Walkability Reachable Network Length ────────────────────────────────────────
 #> ✔ Isochrone Budget: 10.0 minutes (~750 m at 4.5 km/h)
-#> ✔ Evaluated Nodes: 807
-#> • Average Reach: 19.04 km
-#> • Highest Reach: 28.08 km
+#> ✔ Evaluated Nodes: 815
+#> • Average Reach: 18.54 km
+#> • Highest Reach: 27.41 km
 #> • Lowest Reach: 0.75 km
-#> • 5th-95th percentile: 7.8 - 27.4 km
+#> • 5th-95th percentile: 6.7 - 26.8 km
 ```
 
 ------------------------------------------------------------------------
@@ -166,7 +166,7 @@ peatonales frente a distancias euclidianas:
 circuidad <- walk_compute_circuity(red_limpia, sample_size = 50)
 summary(circuidad$mean_circuity)
 #>    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-#>   1.190   1.226   1.260   1.285   1.301   1.743
+#>   1.175   1.234   1.259   1.283   1.286   2.099
 ```
 
 Valores cercanos a `1.0` reflejan una retícula directa y eficiente;

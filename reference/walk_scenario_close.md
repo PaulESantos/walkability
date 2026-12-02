@@ -50,9 +50,9 @@ cierre <- walk_scenario_close(net, edge_indices = c(5, 12), name = "Peatonalizac
 print(cierre)
 #> 
 #> ── Walkability Network ─────────────────────────────────────────────────────────
-#> ✔ Total nodes: 562 (Giant component: 249)
-#> ✔ Total edges: 286 segments (27.2 km)
+#> ✔ Total nodes: 592 (Giant component: 592)
+#> ✔ Total edges: 807 segments (39.0 km)
 #> ✔ Walking speed: 4.5 km/h (1.25 m/s)
-#> ✔ Connected components: 314
+#> ✔ Connected components: 1
 #> ✔ CRS: EPSG:32719
 ```

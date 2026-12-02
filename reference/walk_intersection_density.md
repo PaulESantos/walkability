@@ -48,12 +48,12 @@ morph <- walk_intersection_density(net)
 print(morph)
 #> 
 #> ── Walkability Network Morphology & Intersection Density ───────────────────────
-#> ✔ Total Intersections (≥ 3-way): 108
-#> ✔ Cul-de-sacs (Dead ends, 1-way): 71
-#> ✔ 3-way Junctions (T-junctions): 67
-#> ✔ 4-way+ Crossings (Grid nodes): 41
-#> • Intersection Density: 46.2 / km² (Convex hull of network nodes)
-#> • Cul-de-sac Ratio: 65.7 % of intersections
-#> • Grid Orthogonality Ratio (4-way+ / Intersections): 38.0 %
-#> • Mean Node Degree: 1.02
+#> ✔ Total Intersections (≥ 3-way): 411
+#> ✔ Cul-de-sacs (Dead ends, 1-way): 86
+#> ✔ 3-way Junctions (T-junctions): 306
+#> ✔ 4-way+ Crossings (Grid nodes): 105
+#> • Intersection Density: 175.9 / km² (Convex hull of network nodes)
+#> • Cul-de-sac Ratio: 20.9 % of intersections
+#> • Grid Orthogonality Ratio (4-way+ / Intersections): 25.5 %
+#> • Mean Node Degree: 2.73
 ```

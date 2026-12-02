@@ -7,8 +7,8 @@
 <title>walkability R package • walkability</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Nunito_Sans-0.4.10/font.css" rel="stylesheet">
-<link href="deps/Fira_Code-0.4.10/font.css" rel="stylesheet">
+<script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/Nunito_Sans-0.5.0/font.css" rel="stylesheet">
+<link href="deps/Fira_Code-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
@@ -155,21 +155,23 @@
 <li>
 <strong>Non-destructive Topological Diagnosis</strong>: <code><a href="reference/walk_diagnose_network.html">walk_diagnose_network()</a></code> inspects user street files, flags isolated islands, and locates near-miss <em>undershoots</em> without mutating geometries.</li>
 <li>
-<strong>Controlled Geometric Repair</strong>: <code><a href="reference/walk_build_network.html">walk_build_network()</a></code> empowers users to choose whether to planarize crossings and snap dangling endpoints at specified tolerances.</li>
+<strong>Controlled Geometric Repair &amp; 3D Slope Speed</strong>: <code><a href="reference/walk_build_network.html">walk_build_network()</a></code> splits shared interior OSM nodes, protects grade-separated bridges/tunnels during planarization, consolidates complex intersections (<code>consolidate_tolerance_m</code>), and supports directed uphill/downhill speeds (<code>speed_fun = c("constant", "tobler", "higgins")</code>).</li>
 <li>
-<strong>Exact Partial-Edge Dijkstra in Rust</strong>: <code><a href="reference/walk_compute_reach.html">walk_compute_reach()</a></code> computes exact fractional contributions for boundary edges across all CPU cores with zero heap reallocations.</li>
+<strong>Exact Partial-Edge Dijkstra in Rust</strong>: <code><a href="reference/walk_compute_reach.html">walk_compute_reach()</a></code> computes exact fractional contributions for boundary edges (preserving parallel edges and self-loops) across CPU cores with zero heap reallocations.</li>
 <li>
 <strong>Pedestrian Point-to-Point Routing</strong>: <code><a href="reference/walk_shortest_path.html">walk_shortest_path()</a></code> extracts the exact shortest path geometry, travel time, and route circuity detour ratio.</li>
 <li>
-<strong>Isochrone Polygons &amp; Subgraphs</strong>: <code><a href="reference/walk_isochrone.html">walk_isochrone()</a></code> generates exact reachable network corridors and concave hull polygons.</li>
+<strong>Isochrone Polygons &amp; Subgraphs</strong>: <code><a href="reference/walk_isochrone.html">walk_isochrone()</a></code> generates exact reachable network corridors, concave hull polygons, and mutually disjoint concentric rings.</li>
 <li>
-<strong>Cumulative POI Accessibility</strong>: <code><a href="reference/walk_compute_access.html">walk_compute_access()</a></code> counts reachable amenities (schools, healthcare, transit) within travel time budgets using parallel Rust.</li>
+<strong>Decay, 2SFCA Accessibility &amp; Walk Score</strong>: <code><a href="reference/walk_compute_access.html">walk_compute_access()</a></code> evaluates cumulative opportunities, distance-decay (<code>"exponential"</code>, <code>"gaussian"</code>, <code>"linear"</code>, <code>"power"</code>), <code>k_nearest</code> travel times, and Two-Step Floating Catchment Area (<code>"2sfca"</code>), while <code><a href="reference/walk_score.html">walk_score()</a></code> computes a composite <code>0-100</code> index.</li>
 <li>
-<strong>Urban Morphology &amp; Intersection Metrics</strong>: <code><a href="reference/walk_intersection_density.html">walk_intersection_density()</a></code> classifies cul-de-sacs, 3-way T-junctions, 4-way crossings, and intersection density.</li>
+<strong>Urban Morphology, Spatial Grids &amp; Edge Effects</strong>: <code><a href="reference/walk_intersection_density.html">walk_intersection_density()</a></code>, <code><a href="reference/walk_aggregate_grid.html">walk_aggregate_grid()</a></code> (hexagonal/square grids), and <code><a href="reference/walk_flag_edge_effect.html">walk_flag_edge_effect()</a></code> analyze intersection structure and boundary truncation.</li>
 <li>
-<strong>Intervention Scenario Simulation</strong>: <code><a href="reference/walk_scenario_close.html">walk_scenario_close()</a></code> and <code><a href="reference/walk_compare_scenarios.html">walk_compare_scenarios()</a></code> model street cuts, closures, and pedestrianization.</li>
+<strong>Centrality &amp; Intervention Scenarios</strong>: <code><a href="reference/walk_betweenness.html">walk_betweenness()</a></code>, <code><a href="reference/walk_scenario_betweenness.html">walk_scenario_betweenness()</a></code>, <code><a href="reference/walk_scenario_close.html">walk_scenario_close()</a></code>, and <code><a href="reference/walk_compare_scenarios.html">walk_compare_scenarios()</a></code> model structural bottlenecks and street closures.</li>
 <li>
-<strong>Graph Interoperability</strong>: <code><a href="reference/as_sfnetwork.html">as_sfnetwork()</a></code> and <code><a href="reference/as_tidygraph.html">as_tidygraph()</a></code> enable two-way workflows with <code>sfnetworks</code> and <code>tidygraph</code>.</li>
+<strong>OpenStreetMap Data Ingestion</strong>: <code><a href="reference/walk_download_osm.html">walk_download_osm()</a></code> and <code><a href="reference/walk_download_pois.html">walk_download_pois()</a></code> automate street-network and amenity retrieval.</li>
+<li>
+<strong>Interactive Web App &amp; Interoperability</strong>: <code><a href="reference/walk_app.html">walk_app()</a></code> launches a bilingual Shiny + MapLibre GL (<code>mapgl</code>) dashboard, and <code><a href="reference/as_sfnetwork.html">as_sfnetwork()</a></code> / <code><a href="reference/as_tidygraph.html">as_tidygraph()</a></code> enable two-way workflows with <code>sfnetworks</code> and <code>tidygraph</code>.</li>
 <li>
 <strong>Publication-Ready Maps</strong>: <code><a href="reference/walk_plot_reach.html">walk_plot_reach()</a></code> renders clean <code>ggplot2</code> visualizations with 2nd–98th percentile scaling and ascending layer stacking.</li>
 </ul>
@@ -187,11 +189,11 @@
 </h2>
 <ul>
 <li>
-<strong>Modeled speed</strong>: Assumes a design walking speed of 4.5 km/h (1.25 m/s). It measures structural street connectivity, not observed GPS pedestrian speeds.</li>
+<strong>Modeled speed</strong>: Defaults to a design walking speed of 4.5 km/h (1.25 m/s) on planar networks, with optional Tobler/Higgins slope-directed speeds when a DEM (<code>elevation</code>) or 3D <code>Z</code> geometry is supplied.</li>
 <li>
-<strong>Footway availability</strong>: All non-motorway and non-trunk roads are modeled as walkable unless tagged as closed to pedestrians.</li>
+<strong>Footway availability</strong>: Walkable road classes exclude motorways, trunks, and segments tagged <code>foot = "no"</code> or <code>access = "private"</code>; dedicated sidewalk networks can be queried via <code>network_type = "sidewalk"</code>.</li>
 <li>
-<strong>Planar topology</strong>: Grade-separated intersections (overpasses) are treated as planar unless explicit elevation tags exist.</li>
+<strong>Grade separation</strong>: Planarization respects <code>bridge</code>, <code>tunnel</code>, and <code>layer</code> tags when present in the input data.</li>
 </ul>
 <p><em>Read the complete <a href="https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html">Methodology and Model Assumptions</a> guide for details.</em></p>
 <hr>
@@ -203,7 +205,11 @@
 <li>
 <strong><a href="https://paulesantos.github.io/walkability/articles/walkability-guide.html">Guía de Inicio Rápido</a></strong>: Complete step-by-step workflow with user-provided datasets, network repair, and diagnostic plots.</li>
 <li>
-<strong><a href="https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html">Metodología, Algoritmo Dijkstra en Rust y Supuestos</a></strong>: Mathematical derivation of the partial-edge rule, CSR representation, and 11 modeling limitations.</li>
+<strong><a href="https://paulesantos.github.io/walkability/articles/analisis-avanzado.html">Análisis Avanzado: Ruteo, Isócronas, Accesibilidad y Escenarios</a></strong>: Routing, concentric isochrones, decayed POI accessibility, composite <code><a href="reference/walk_score.html">walk_score()</a></code>, hexagonal grids, and closure scenarios.</li>
+<li>
+<strong><a href="https://paulesantos.github.io/walkability/articles/visualizacion-avanzada.html">Visualización Cartográfica Avanzada con ggplot2 y patchwork</a></strong>: Composable <code>ggplot2</code> themes, custom vector layers, and multi-panel <code>patchwork</code> layouts.</li>
+<li>
+<strong><a href="https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html">Metodología, Algoritmo Dijkstra en Rust y Supuestos</a></strong>: Mathematical derivation of the partial-edge rule, CSR representations, and modeling assumptions.</li>
 <li>
 <strong><a href="https://paulesantos.github.io/walkability/articles/ciudades-referencia.html">Resultados de Referencia en Ciudades</a></strong>: Benchmark findings and verified network statistics for Cusco, Arequipa, and Lima.</li>
 </ul>
@@ -268,8 +274,6 @@ https://github.com/PaulESantos/walkability</code></pre>
 <li><a href="https://opensource.org/licenses/MIT" class="external-link"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a></li>
 <li><a href="https://rust-lang.org/" class="external-link"><img src="https://img.shields.io/badge/Rust-Rayon%20Multi--threaded-orange.svg" alt="Rust Engine"></a></li>
 <li><a href="https://lifecycle.r-lib.org/articles/stages.html" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a></li>
-<li><a href="https://cran.r-project.org/package=walkability" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/walkability?color=green"></a></li>
-<li><a href="https://cran.r-project.org/package=walkability" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/last-week/walkability?color=green"></a></li>
 </ul>
 </div>
 

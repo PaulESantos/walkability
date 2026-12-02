@@ -52,26 +52,26 @@ if (requireNamespace("igraph", quietly = TRUE)) {
   sim <- walk_scenario_betweenness(net, closed_edges = c(5, 10))
   print(sim)
 }
-#> ℹ Calculando intermediación de red base...
-#> ℹ Simulando cierre de 2 tramos y reconstruyendo topología...
-#> ℹ Recalculando intermediación post-cierre...
+#> ℹ Computing baseline network betweenness...
+#> ℹ Simulating closure of 2 segments and rebuilding topology...
+#> ℹ Recomputing post-closure betweenness...
 #> 
-#> ── Walkability: Simulación de Cierres e Intermediación ─────────────────────────
-#> ℹ Tramos cerrados: 2 (220.2 m suprimidos)
-#> ℹ Máximo incremento de intermediación (Δ): 534
+#> ── Walkability: Closure Simulation & Betweenness Redistribution ────────────────
+#> ℹ Closed segments: 2 (259.6 m removed)
+#> ℹ Maximum betweenness increase (Δ): 584
 #> 
-#> ── Vías con Mayor Intermediación / Desvío Producto del Cierre: ──
+#> ── Top Diverted Streets Post-Closure: ──
 #> 
-#>  # ID        Nombre        Tipo Longitud (m) Intermed. Base
-#>    30  Santa Monica     footway        119.2            568
-#>   149   San Agustín residential         63.5           4047
-#>   143 Mira Calcetas       steps         30.1            488
-#>    38      Ayacucho residential        165.8            627
-#>   128  Calle Matara residential        238.4             43
-#>  Intermed. Post-Cierre Incremento (Delta) Norm Post-Cierre
-#>                   1102                534            13.32
-#>                   4526                479            54.70
-#>                    940                452            11.36
-#>                    844                217            10.20
-#>                    248                205             3.00
+#>  # ID           Name        Type Length (m) Base Betweenness
+#>    59 Carmen Quicllo residential      162.1              372
+#>   287   Pulluchapata     service       98.5             1048
+#>   286   Pulluchapata     service        6.9             1945
+#>   283     San Andrés residential       14.4             1997
+#>   532   Calle Matara residential      123.1              255
+#>  Post-Closure Betweenness Increase (Delta) Post-Closure Norm
+#>                       956              584              3.88
+#>                      1525              477              6.19
+#>                      2402              457              9.74
+#>                      2452              455              9.95
+#>                       591              336              2.40
 ```

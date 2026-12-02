@@ -72,10 +72,10 @@ walkable service areas.
 - [`plot(`*`<walk_isochrone>`*`)`](https://paulesantos.github.io/walkability/reference/plot.walk_isochrone.md)
   : Plot Method for Walk Isochrone
 
-## Network Morphology & Intersection Density
+## Network Morphology, Spatial Grids & Edge Effects
 
-Node valence classification, cul-de-sacs, T-junctions, crossroads, and
-intersection density.
+Node valence classification, intersection density, spatial grid
+aggregation, and boundary edge-effect diagnostics.
 
 - [`walk_intersection_density()`](https://paulesantos.github.io/walkability/reference/walk_intersection_density.md)
   : Compute Intersection Density and Street Network Morphology
@@ -83,11 +83,19 @@ intersection density.
   : Print Method for Walk Morphology
 - [`plot(`*`<walk_morphology>`*`)`](https://paulesantos.github.io/walkability/reference/plot.walk_morphology.md)
   : Plot Method for Walk Morphology
+- [`walk_aggregate_grid()`](https://paulesantos.github.io/walkability/reference/walk_aggregate_grid.md)
+  : Aggregate Walkability Metrics to a Spatial Grid
+- [`print(`*`<walk_grid>`*`)`](https://paulesantos.github.io/walkability/reference/print.walk_grid.md)
+  : Print Method for Walk Grid
+- [`plot(`*`<walk_grid>`*`)`](https://paulesantos.github.io/walkability/reference/plot.walk_grid.md)
+  : Plot Method for Walk Grid
+- [`walk_flag_edge_effect()`](https://paulesantos.github.io/walkability/reference/walk_flag_edge_effect.md)
+  : Flag Peripheral Nodes Subject to Study-Area Edge Effects
 
-## Facility & POI Accessibility
+## Facility Accessibility & Composite Walk Score
 
-Multi-threaded cumulative accessibility to urban amenities (schools,
-health, transit) within walking time budgets.
+Multi-threaded cumulative, distance-decay, and 2SFCA accessibility to
+POIs, plus composite 0-100 walkability scoring.
 
 - [`walk_compute_access()`](https://paulesantos.github.io/walkability/reference/walk_compute_access.md)
   : Compute Cumulative Walkable Accessibility to Points of Interest
@@ -96,6 +104,12 @@ health, transit) within walking time budgets.
   : Print Method for Walk Access
 - [`plot(`*`<walk_access>`*`)`](https://paulesantos.github.io/walkability/reference/plot.walk_access.md)
   : Plot Method for Walk Access
+- [`walk_score()`](https://paulesantos.github.io/walkability/reference/walk_score.md)
+  : Compute Composite Pedestrian Walkability Score (0-100)
+- [`print(`*`<walk_score>`*`)`](https://paulesantos.github.io/walkability/reference/print.walk_score.md)
+  : Print Method for Walk Score
+- [`plot(`*`<walk_score>`*`)`](https://paulesantos.github.io/walkability/reference/plot.walk_score.md)
+  : Plot Method for Walk Score
 
 ## Intervention Scenarios & Street Closures
 
@@ -158,10 +172,13 @@ Publication-grade ggplot2 maps and minimalist cartographic themes.
 
 ## Data Ingestion
 
-Automated street network acquisition from OpenStreetMap.
+Automated street network and Point-of-Interest acquisition from
+OpenStreetMap.
 
 - [`walk_download_osm()`](https://paulesantos.github.io/walkability/reference/walk_download_osm.md)
   : Download OpenStreetMap Street Network Data
+- [`walk_download_pois()`](https://paulesantos.github.io/walkability/reference/walk_download_pois.md)
+  : Download OpenStreetMap Points of Interest (POIs)
 
 ## Rust Acceleration Kernels
 
@@ -172,6 +189,11 @@ Dijkstra search.
   : Build Compressed Sparse Row (CSR) graph representation. Drops
   self-loops, collapses parallel edges to minimum travel time, and
   returns CSR structures along with connected component analysis.
+- [`rust_build_csr_multigraph()`](https://paulesantos.github.io/walkability/reference/rust_build_csr_multigraph.md)
+  : Build Compressed Sparse Row (CSR) multigraph representation
+  preserving parallel edges and self-loops.
+- [`rust_build_directed_csr()`](https://paulesantos.github.io/walkability/reference/rust_build_directed_csr.md)
+  : Build directed Compressed Sparse Row (CSR) graph representation.
 - [`rust_compute_reachable_length()`](https://paulesantos.github.io/walkability/reference/rust_compute_reachable_length.md)
   : Compute reachable walkable network length in parallel for a set of
   target nodes.
@@ -186,3 +208,6 @@ Dijkstra search.
   node.
 - [`rust_compute_access_multi()`](https://paulesantos.github.io/walkability/reference/rust_compute_access_multi.md)
   : Compute cumulative POI accessibility for target nodes in parallel.
+- [`rust_compute_access_decay()`](https://paulesantos.github.io/walkability/reference/rust_compute_access_decay.md)
+  : Compute POI accessibility with distance-decay weighting and
+  k-nearest mean travel time.

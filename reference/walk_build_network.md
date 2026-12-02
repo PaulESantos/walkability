@@ -16,6 +16,11 @@ walk_build_network(
   repair = FALSE,
   planarize = FALSE,
   snap_tolerance_m = 0,
+  consolidate_tolerance_m = 0,
+  split_shared_nodes = TRUE,
+  elevation = NULL,
+  speed_fun = c("constant", "tobler", "higgins"),
+  steps_factor = 0.5,
   keep_components = c("largest", "all"),
   drop_classes = c("motorway", "trunk"),
   drop_subclasses = TRUE,
@@ -56,6 +61,36 @@ walk_build_network(
   Numeric. Threshold in meters to snap endpoint gaps. Default is 0.0 (no
   snapping). A value between 2.0 and 5.0 is recommended for imperfect
   street databases.
+
+- consolidate_tolerance_m:
+
+  Numeric. Threshold in meters to merge nearby intersection nodes (e.g.
+  divided-road junctions or roundabouts) when `repair = TRUE`. Default
+  is `0.0` (no consolidation). Values of `10.0` to `15.0` are typical.
+
+- split_shared_nodes:
+
+  Logical. If `TRUE` (default), splits linestrings at shared interior
+  vertices (e.g. T-junctions where an OSM way passes through another
+  way's endpoint without being split) while respecting grade separation.
+
+- elevation:
+
+  Optional elevation source
+  ([`terra::SpatRaster`](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
+  DEM or `NULL`). If provided (or if `data` has Z coordinates), computes
+  directed uphill/downhill walking speeds using `speed_fun`.
+
+- speed_fun:
+
+  Walking speed model: `"constant"` (default, flat `walk_speed_kmh`),
+  `"tobler"` (Tobler's hiking function), or `"higgins"` (Higgins 2021
+  GPS-calibrated urban pedestrian function).
+
+- steps_factor:
+
+  Numeric multiplier in `(0, 1]` applied to walking speed on
+  `highway == "steps"` segments (default `0.5`).
 
 - keep_components:
 
@@ -116,9 +151,9 @@ net <- walk_build_network(streets_cusco, verbose = FALSE)
 print(net)
 #> 
 #> ── Walkability Network ─────────────────────────────────────────────────────────
-#> ✔ Total nodes: 562 (Giant component: 249)
-#> ✔ Total edges: 288 segments (27.3 km)
+#> ✔ Total nodes: 592 (Giant component: 592)
+#> ✔ Total edges: 809 segments (39.3 km)
 #> ✔ Walking speed: 4.5 km/h (1.25 m/s)
-#> ✔ Connected components: 125
+#> ✔ Connected components: 1
 #> ✔ CRS: EPSG:32719
 ```

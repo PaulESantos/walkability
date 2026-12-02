@@ -84,9 +84,9 @@ p <- walk_shortest_path(net, from = orig, to = dest)
 print(p)
 #> 
 #> ── Walkability Shortest Path ───────────────────────────────────────────────────
-#> ✔ Origin Node: 0 -> Destination Node: 75
-#> ✔ Nodes Visited: 13
-#> • Walking Distance: 858.2 m (0.86 km)
-#> • Estimated Time: 11.4 min (687 s)
-#> • Route Circuity: 1.256
+#> ✔ Origin Node: 0 -> Destination Node: 49
+#> ✔ Nodes Visited: 28
+#> • Walking Distance: 1020.5 m (1.02 km)
+#> • Estimated Time: 13.8 min (828 s)
+#> • Route Circuity: 1.177
 ```

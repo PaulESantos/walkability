@@ -111,37 +111,56 @@ dens
   [`walk_diagnose_network()`](https://paulesantos.github.io/walkability/reference/walk_diagnose_network.md)
   inspects user street files, flags isolated islands, and locates
   near-miss *undershoots* without mutating geometries.
-- **Controlled Geometric Repair**:
+- **Controlled Geometric Repair & 3D Slope Speed**:
   [`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md)
-  empowers users to choose whether to planarize crossings and snap
-  dangling endpoints at specified tolerances.
+  splits shared interior OSM nodes, protects grade-separated
+  bridges/tunnels during planarization, consolidates complex
+  intersections (`consolidate_tolerance_m`), and supports directed
+  uphill/downhill speeds
+  (`speed_fun = c("constant", "tobler", "higgins")`).
 - **Exact Partial-Edge Dijkstra in Rust**:
   [`walk_compute_reach()`](https://paulesantos.github.io/walkability/reference/walk_compute_reach.md)
-  computes exact fractional contributions for boundary edges across all
-  CPU cores with zero heap reallocations.
+  computes exact fractional contributions for boundary edges (preserving
+  parallel edges and self-loops) across CPU cores with zero heap
+  reallocations.
 - **Pedestrian Point-to-Point Routing**:
   [`walk_shortest_path()`](https://paulesantos.github.io/walkability/reference/walk_shortest_path.md)
   extracts the exact shortest path geometry, travel time, and route
   circuity detour ratio.
 - **Isochrone Polygons & Subgraphs**:
   [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md)
-  generates exact reachable network corridors and concave hull polygons.
-- **Cumulative POI Accessibility**:
+  generates exact reachable network corridors, concave hull polygons,
+  and mutually disjoint concentric rings.
+- **Decay, 2SFCA Accessibility & Walk Score**:
   [`walk_compute_access()`](https://paulesantos.github.io/walkability/reference/walk_compute_access.md)
-  counts reachable amenities (schools, healthcare, transit) within
-  travel time budgets using parallel Rust.
-- **Urban Morphology & Intersection Metrics**:
-  [`walk_intersection_density()`](https://paulesantos.github.io/walkability/reference/walk_intersection_density.md)
-  classifies cul-de-sacs, 3-way T-junctions, 4-way crossings, and
-  intersection density.
-- **Intervention Scenario Simulation**:
-  [`walk_scenario_close()`](https://paulesantos.github.io/walkability/reference/walk_scenario_close.md)
+  evaluates cumulative opportunities, distance-decay (`"exponential"`,
+  `"gaussian"`, `"linear"`, `"power"`), `k_nearest` travel times, and
+  Two-Step Floating Catchment Area (`"2sfca"`), while
+  [`walk_score()`](https://paulesantos.github.io/walkability/reference/walk_score.md)
+  computes a composite `0-100` index.
+- **Urban Morphology, Spatial Grids & Edge Effects**:
+  [`walk_intersection_density()`](https://paulesantos.github.io/walkability/reference/walk_intersection_density.md),
+  [`walk_aggregate_grid()`](https://paulesantos.github.io/walkability/reference/walk_aggregate_grid.md)
+  (hexagonal/square grids), and
+  [`walk_flag_edge_effect()`](https://paulesantos.github.io/walkability/reference/walk_flag_edge_effect.md)
+  analyze intersection structure and boundary truncation.
+- **Centrality & Intervention Scenarios**:
+  [`walk_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_betweenness.md),
+  [`walk_scenario_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_scenario_betweenness.md),
+  [`walk_scenario_close()`](https://paulesantos.github.io/walkability/reference/walk_scenario_close.md),
   and
   [`walk_compare_scenarios()`](https://paulesantos.github.io/walkability/reference/walk_compare_scenarios.md)
-  model street cuts, closures, and pedestrianization.
-- **Graph Interoperability**:
-  [`as_sfnetwork()`](https://paulesantos.github.io/walkability/reference/as_sfnetwork.md)
+  model structural bottlenecks and street closures.
+- **OpenStreetMap Data Ingestion**:
+  [`walk_download_osm()`](https://paulesantos.github.io/walkability/reference/walk_download_osm.md)
   and
+  [`walk_download_pois()`](https://paulesantos.github.io/walkability/reference/walk_download_pois.md)
+  automate street-network and amenity retrieval.
+- **Interactive Web App & Interoperability**:
+  [`walk_app()`](https://paulesantos.github.io/walkability/reference/walk_app.md)
+  launches a bilingual Shiny + MapLibre GL (`mapgl`) dashboard, and
+  [`as_sfnetwork()`](https://paulesantos.github.io/walkability/reference/as_sfnetwork.md)
+  /
   [`as_tidygraph()`](https://paulesantos.github.io/walkability/reference/as_tidygraph.md)
   enable two-way workflows with `sfnetworks` and `tidygraph`.
 - **Publication-Ready Maps**:
@@ -168,13 +187,16 @@ that you have the right to use and redistribute any user-provided data.
 
 ## Scope & Limitations
 
-- **Modeled speed**: Assumes a design walking speed of 4.5 km/h (1.25
-  m/s). It measures structural street connectivity, not observed GPS
-  pedestrian speeds.
-- **Footway availability**: All non-motorway and non-trunk roads are
-  modeled as walkable unless tagged as closed to pedestrians.
-- **Planar topology**: Grade-separated intersections (overpasses) are
-  treated as planar unless explicit elevation tags exist.
+- **Modeled speed**: Defaults to a design walking speed of 4.5 km/h
+  (1.25 m/s) on planar networks, with optional Tobler/Higgins
+  slope-directed speeds when a DEM (`elevation`) or 3D `Z` geometry is
+  supplied.
+- **Footway availability**: Walkable road classes exclude motorways,
+  trunks, and segments tagged `foot = "no"` or `access = "private"`;
+  dedicated sidewalk networks can be queried via
+  `network_type = "sidewalk"`.
+- **Grade separation**: Planarization respects `bridge`, `tunnel`, and
+  `layer` tags when present in the input data.
 
 *Read the complete [Methodology and Model
 Assumptions](https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html)
@@ -188,10 +210,19 @@ guide for details.*
   Rápido](https://paulesantos.github.io/walkability/articles/walkability-guide.html)**:
   Complete step-by-step workflow with user-provided datasets, network
   repair, and diagnostic plots.
+- **[Análisis Avanzado: Ruteo, Isócronas, Accesibilidad y
+  Escenarios](https://paulesantos.github.io/walkability/articles/analisis-avanzado.html)**:
+  Routing, concentric isochrones, decayed POI accessibility, composite
+  [`walk_score()`](https://paulesantos.github.io/walkability/reference/walk_score.md),
+  hexagonal grids, and closure scenarios.
+- **[Visualización Cartográfica Avanzada con ggplot2 y
+  patchwork](https://paulesantos.github.io/walkability/articles/visualizacion-avanzada.html)**:
+  Composable `ggplot2` themes, custom vector layers, and multi-panel
+  `patchwork` layouts.
 - **[Metodología, Algoritmo Dijkstra en Rust y
   Supuestos](https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html)**:
-  Mathematical derivation of the partial-edge rule, CSR representation,
-  and 11 modeling limitations.
+  Mathematical derivation of the partial-edge rule, CSR representations,
+  and modeling assumptions.
 - **[Resultados de Referencia en
   Ciudades](https://paulesantos.github.io/walkability/articles/ciudades-referencia.html)**:
   Benchmark findings and verified network statistics for Cusco,
