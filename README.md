@@ -230,7 +230,7 @@ current software citation is:
 
 ``` text
 Santos Andrade, P. E. (2026). walkability: Urban Walkability and Active Transit
-Network Analysis. R package version 0.1.0.
+Network Analysis. R package version 0.2.0.
 https://github.com/PaulESantos/walkability
 ```
 

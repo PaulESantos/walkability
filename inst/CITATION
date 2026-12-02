@@ -5,7 +5,7 @@ bibentry(
   title = "walkability: Urban Walkability and Active Transit Network Analysis",
   author = person("Paul E.", "Santos Andrade", email = "paulefrens@gmail.com"),
   year = "2026",
-  note = "R package version 0.1.0",
+  note = "R package version 0.2.0",
   url = "https://paulesantos.github.io/walkability/"
 )
 
