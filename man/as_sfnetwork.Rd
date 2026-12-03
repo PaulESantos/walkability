@@ -24,10 +24,14 @@ Converts a \code{walk_network} object into an \code{sfnetwork} from the \code{sf
 for seamless integration with spatial graph routing and tidygraph analysis workflows.
 }
 \examples{
-data(streets_cusco)
-net <- walk_build_network(streets_cusco, verbose = FALSE)
+lines <- sf::st_sfc(
+  sf::st_linestring(matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE)),
+  sf::st_linestring(matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE)),
+  crs = 32719
+)
+net <- walk_build_network(sf::st_sf(geometry = lines), split_shared_nodes = FALSE, verbose = FALSE)
 if (requireNamespace("sfnetworks", quietly = TRUE)) {
   sfn <- as_sfnetwork(net)
-  print(sfn)
+  inherits(sfn, "sfnetwork")
 }
 }

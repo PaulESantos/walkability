@@ -23,10 +23,14 @@ A \code{tbl_graph} object if \code{tidygraph} is installed.
 Converts a \code{walk_network} object into a \code{tbl_graph} from the \code{tidygraph} package.
 }
 \examples{
-data(streets_cusco)
-net <- walk_build_network(streets_cusco, verbose = FALSE)
+lines <- sf::st_sfc(
+  sf::st_linestring(matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE)),
+  sf::st_linestring(matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE)),
+  crs = 32719
+)
+net <- walk_build_network(sf::st_sf(geometry = lines), split_shared_nodes = FALSE, verbose = FALSE)
 if (requireNamespace("tidygraph", quietly = TRUE)) {
   tg <- as_tidygraph(net)
-  print(tg)
+  inherits(tg, "tbl_graph")
 }
 }

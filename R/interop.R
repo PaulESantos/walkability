@@ -11,11 +11,15 @@
 #' @export
 #'
 #' @examples
-#' data(streets_cusco)
-#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' lines <- sf::st_sfc(
+#'   sf::st_linestring(matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE)),
+#'   sf::st_linestring(matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE)),
+#'   crs = 32719
+#' )
+#' net <- walk_build_network(sf::st_sf(geometry = lines), split_shared_nodes = FALSE, verbose = FALSE)
 #' if (requireNamespace("sfnetworks", quietly = TRUE)) {
 #'   sfn <- as_sfnetwork(net)
-#'   print(sfn)
+#'   inherits(sfn, "sfnetwork")
 #' }
 as_sfnetwork <- function(x, ...) {
   UseMethod("as_sfnetwork")
@@ -33,22 +37,25 @@ as_sfnetwork.walk_network <- function(x, directed = FALSE, ...) {
   edges$from <- edges$from_node + 1L
   edges$to <- edges$to_node + 1L
 
-  tryCatch({
-    sfnetworks::sfnetwork(
-      nodes = x$nodes,
-      edges = edges,
-      directed = directed,
-      force = TRUE,
-      message = FALSE,
-      ...
-    )
-  }, error = function(e) {
-    sfnetworks::as_sfnetwork(
-      edges,
-      directed = directed,
-      ...
-    )
-  })
+  tryCatch(
+    {
+      sfnetworks::sfnetwork(
+        nodes = x$nodes,
+        edges = edges,
+        directed = directed,
+        force = TRUE,
+        message = FALSE,
+        ...
+      )
+    },
+    error = function(e) {
+      sfnetworks::as_sfnetwork(
+        edges,
+        directed = directed,
+        ...
+      )
+    }
+  )
 }
 
 #' Convert Walk Network to tidygraph tbl_graph
@@ -63,11 +70,15 @@ as_sfnetwork.walk_network <- function(x, directed = FALSE, ...) {
 #' @export
 #'
 #' @examples
-#' data(streets_cusco)
-#' net <- walk_build_network(streets_cusco, verbose = FALSE)
+#' lines <- sf::st_sfc(
+#'   sf::st_linestring(matrix(c(0, 0, 100, 0), ncol = 2, byrow = TRUE)),
+#'   sf::st_linestring(matrix(c(100, 0, 100, 100), ncol = 2, byrow = TRUE)),
+#'   crs = 32719
+#' )
+#' net <- walk_build_network(sf::st_sf(geometry = lines), split_shared_nodes = FALSE, verbose = FALSE)
 #' if (requireNamespace("tidygraph", quietly = TRUE)) {
 #'   tg <- as_tidygraph(net)
-#'   print(tg)
+#'   inherits(tg, "tbl_graph")
 #' }
 as_tidygraph <- function(x, ...) {
   UseMethod("as_tidygraph")
