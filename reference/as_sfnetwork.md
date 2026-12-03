@@ -50,12 +50,12 @@ if (requireNamespace("sfnetworks", quietly = TRUE)) {
 #> # Node data: 592 × 4 (active)
 #>   node_id component is_giant           geometry
 #>     <int>     <int> <lgl>           <POINT [m]>
-#> 1       0       543 TRUE     (177744.5 8503236)
-#> 2       1       543 TRUE     (178153.6 8503156)
-#> 3       2       543 TRUE     (177922.9 8503815)
-#> 4       3       543 TRUE     (177312.1 8503514)
-#> 5       4       543 TRUE     (177600.8 8503559)
-#> 6       5       543 TRUE       (177215 8503174)
+#> 1       0       557 TRUE     (177744.5 8503236)
+#> 2       1       557 TRUE     (178153.6 8503156)
+#> 3       2       557 TRUE     (177922.9 8503815)
+#> 4       3       557 TRUE     (177312.1 8503514)
+#> 5       4       557 TRUE     (177600.8 8503559)
+#> 6       5       557 TRUE       (177215 8503174)
 #> # ℹ 586 more rows
 #> #
 #> # Edge data: 809 × 12
