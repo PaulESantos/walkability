@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">walkability</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -225,9 +225,9 @@
         </dt>
         <dd>Plot Method for Walk Isochrone</dd>
       </dl></div><div class="section level2">
-      <h2 id="network-morphology-intersection-density">Network Morphology &amp; Intersection Density<a class="anchor" aria-label="anchor" href="#network-morphology-intersection-density"></a></h2>
+      <h2 id="network-morphology-spatial-grids-edge-effects">Network Morphology, Spatial Grids &amp; Edge Effects<a class="anchor" aria-label="anchor" href="#network-morphology-spatial-grids-edge-effects"></a></h2>
 
-      <div class="section-desc"><p>Node valence classification, cul-de-sacs, T-junctions, crossroads, and intersection density.</p></div>
+      <div class="section-desc"><p>Node valence classification, intersection density, spatial grid aggregation, and boundary edge-effect diagnostics.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -254,10 +254,38 @@
 
         </dt>
         <dd>Plot Method for Walk Morphology</dd>
-      </dl></div><div class="section level2">
-      <h2 id="facility-poi-accessibility">Facility &amp; POI Accessibility<a class="anchor" aria-label="anchor" href="#facility-poi-accessibility"></a></h2>
 
-      <div class="section-desc"><p>Multi-threaded cumulative accessibility to urban amenities (schools, health, transit) within walking time budgets.</p></div>
+        <dt>
+
+          <code><a href="walk_aggregate_grid.html">walk_aggregate_grid()</a></code>
+
+        </dt>
+        <dd>Aggregate Walkability Metrics to a Spatial Grid</dd>
+
+        <dt>
+
+          <code><a href="print.walk_grid.html">print(<i>&lt;walk_grid&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print Method for Walk Grid</dd>
+
+        <dt>
+
+          <code><a href="plot.walk_grid.html">plot(<i>&lt;walk_grid&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot Method for Walk Grid</dd>
+
+        <dt>
+
+          <code><a href="walk_flag_edge_effect.html">walk_flag_edge_effect()</a></code>
+
+        </dt>
+        <dd>Flag Peripheral Nodes Subject to Study-Area Edge Effects</dd>
+      </dl></div><div class="section level2">
+      <h2 id="facility-accessibility-composite-walk-score">Facility Accessibility &amp; Composite Walk Score<a class="anchor" aria-label="anchor" href="#facility-accessibility-composite-walk-score"></a></h2>
+
+      <div class="section-desc"><p>Multi-threaded cumulative, distance-decay, and 2SFCA accessibility to POIs, plus composite 0-100 walkability scoring.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -284,6 +312,27 @@
 
         </dt>
         <dd>Plot Method for Walk Access</dd>
+
+        <dt>
+
+          <code><a href="walk_score.html">walk_score()</a></code>
+
+        </dt>
+        <dd>Compute Composite Pedestrian Walkability Score (0-100)</dd>
+
+        <dt>
+
+          <code><a href="print.walk_score.html">print(<i>&lt;walk_score&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Print Method for Walk Score</dd>
+
+        <dt>
+
+          <code><a href="plot.walk_score.html">plot(<i>&lt;walk_score&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Plot Method for Walk Score</dd>
       </dl></div><div class="section level2">
       <h2 id="intervention-scenarios-street-closures">Intervention Scenarios &amp; Street Closures<a class="anchor" aria-label="anchor" href="#intervention-scenarios-street-closures"></a></h2>
 
@@ -437,7 +486,7 @@
       </dl></div><div class="section level2">
       <h2 id="data-ingestion">Data Ingestion<a class="anchor" aria-label="anchor" href="#data-ingestion"></a></h2>
 
-      <div class="section-desc"><p>Automated street network acquisition from OpenStreetMap.</p></div>
+      <div class="section-desc"><p>Automated street network and Point-of-Interest acquisition from OpenStreetMap.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -450,6 +499,13 @@
 
         </dt>
         <dd>Download OpenStreetMap Street Network Data</dd>
+
+        <dt>
+
+          <code><a href="walk_download_pois.html">walk_download_pois()</a></code>
+
+        </dt>
+        <dd>Download OpenStreetMap Points of Interest (POIs)</dd>
       </dl></div><div class="section level2">
       <h2 id="rust-acceleration-kernels">Rust Acceleration Kernels<a class="anchor" aria-label="anchor" href="#rust-acceleration-kernels"></a></h2>
 
@@ -466,6 +522,20 @@
 
         </dt>
         <dd>Build Compressed Sparse Row (CSR) graph representation. Drops self-loops, collapses parallel edges to minimum travel time, and returns CSR structures along with connected component analysis.</dd>
+
+        <dt>
+
+          <code><a href="rust_build_csr_multigraph.html">rust_build_csr_multigraph()</a></code>
+
+        </dt>
+        <dd>Build Compressed Sparse Row (CSR) multigraph representation preserving parallel edges and self-loops.</dd>
+
+        <dt>
+
+          <code><a href="rust_build_directed_csr.html">rust_build_directed_csr()</a></code>
+
+        </dt>
+        <dd>Build directed Compressed Sparse Row (CSR) graph representation.</dd>
 
         <dt>
 
@@ -501,6 +571,13 @@
 
         </dt>
         <dd>Compute cumulative POI accessibility for target nodes in parallel.</dd>
+
+        <dt>
+
+          <code><a href="rust_compute_access_decay.html">rust_compute_access_decay()</a></code>
+
+        </dt>
+        <dd>Compute POI accessibility with distance-decay weighting and k-nearest mean travel time.</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
