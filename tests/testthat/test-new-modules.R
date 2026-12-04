@@ -209,7 +209,6 @@ test_that("walk_app components initialize properly in Spanish and English", {
 })
 
 test_that("walk_betweenness calculates edge centrality and respects parameters", {
-  skip_if_not_installed("igraph")
   utils::data(streets_cusco)
   net <- walk_build_network(streets_cusco, verbose = FALSE)
 
@@ -222,8 +221,13 @@ test_that("walk_betweenness calculates edge centrality and respects parameters",
   expect_gt(bw$summary$max_betweenness, 0)
   expect_equal(nrow(bw$edges), nrow(net$edges))
 
-  # Test with search radius cutoff
-  bw_cut <- walk_betweenness(net, radius_m = 500)
+  # Test with search radius cutoff and O-D weights
+  bw_cut <- walk_betweenness(
+    net,
+    radius_m = 500,
+    origin_weights = rep(2.0, nrow(net$nodes)),
+    dest_weights = rep(1.5, nrow(net$nodes))
+  )
   expect_s3_class(bw_cut, "walk_betweenness")
   expect_true(bw_cut$summary$radius_m == 500)
 
@@ -234,7 +238,6 @@ test_that("walk_betweenness calculates edge centrality and respects parameters",
 })
 
 test_that("walk_scenario_betweenness evaluates closures and identifies diverted streets", {
-  skip_if_not_installed("igraph")
   utils::data(streets_cusco)
   net <- walk_build_network(streets_cusco, verbose = FALSE)
 
@@ -490,4 +493,36 @@ test_that("Slope-directed Tobler/Higgins speed, 2SFCA, circuity seed, and edge_e
   c1 <- walk_compute_circuity(net_tobler, sample_size = 2L, seed = 42L)
   c2 <- walk_compute_circuity(net_tobler, sample_size = 2L, seed = 42L)
   expect_equal(c1$node_id, c2$node_id)
+})
+
+test_that("Multi-vertex undulating 3D slope and exact frontier isochrone clipping work", {
+  # Undulating segment: (0,0,0) -> (100,0,25) -> (200,0,0) has net dz = 0,
+  # but steep 25% climb + 25% descent must take longer than flat 200m!
+  l_und <- sf::st_linestring(matrix(c(0, 0, 0, 100, 0, 25, 200, 0, 0), ncol = 3, byrow = TRUE))
+  l_flt <- sf::st_linestring(matrix(c(0, 0, 0, 200, 0, 0), ncol = 3, byrow = TRUE))
+  net_und <- walk_build_network(sf::st_sf(id = 1, geometry = sf::st_sfc(l_und, crs = 32722)), speed_fun = "tobler", verbose = FALSE)
+  net_flt <- walk_build_network(sf::st_sf(id = 1, geometry = sf::st_sfc(l_flt, crs = 32722)), speed_fun = "tobler", verbose = FALSE)
+  expect_gt(net_und$edges$travel_time_s[1], net_flt$edges$travel_time_s[1])
+
+  # Exact frontier clipping: 1000m road at 4.5 km/h (1.25 m/s -> 800s), 5-min (300s) walk = 375m clipped!
+  l_long <- sf::st_linestring(matrix(c(0, 0, 1000, 0), ncol = 2, byrow = TRUE))
+  net_long <- walk_build_network(sf::st_sf(id = 1, geometry = sf::st_sfc(l_long, crs = 32722)), walk_speed_kmh = 4.5, verbose = FALSE)
+  expect_no_warning({
+    iso_clip <- walk_isochrone(net_long, origin = 0L, time_min = 5.0, method = "buffer", buffer_m = 10)
+    iso_multi <- walk_isochrone(net_long, origin = 0L, time_min = c(3.0, 5.0), method = "buffer", buffer_m = 10)
+  })
+  clipped_len <- as.numeric(sf::st_length(iso_clip$edges$geometry[1]))
+  expect_equal(clipped_len, 375.0, tolerance = 1e-3)
+  expect_equal(nrow(iso_multi$edges), 2L)
+
+  # Exact Brandes betweenness on 4-node path 0-1-2-3: middle edge (1,2) carries 4 undirected pairs (0-2, 0-3, 1-2, 1-3)
+  p_lines <- sf::st_sfc(
+    sf::st_linestring(matrix(c(0, 0, 100, 0), 2, byrow = TRUE)),
+    sf::st_linestring(matrix(c(100, 0, 200, 0), 2, byrow = TRUE)),
+    sf::st_linestring(matrix(c(200, 0, 300, 0), 2, byrow = TRUE)),
+    crs = 32722
+  )
+  net_p <- walk_build_network(sf::st_sf(id = 1:3, geometry = p_lines), verbose = FALSE)
+  bw_p <- walk_betweenness(net_p)
+  expect_equal(bw_p$edges$betweenness, c(3, 4, 3))
 })

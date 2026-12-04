@@ -1,0 +1,124 @@
+---
+title: "Getting Started with walkability"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting Started with walkability}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4.5,
+  fig.align = "center"
+)
+```
+
+## Overview
+
+**`walkability`** provides high-performance geospatial graph analysis for urban street networks, pedestrian accessibility, and active mobility. Its computational core is written in **Rust** (`extendr` + `rayon`), combining Compressed Sparse Row (CSR) representations, multi-threaded Dijkstra search with **exact partial-edge credits**, slope-directed walking speeds (Tobler / Higgins), distance-decay & 2SFCA accessibility, and parallel Brandes edge betweenness.
+
+This guide walks through a complete end-to-end workflow using the bundled **Historic Center of Cusco** street network (`streets_cusco`, projected in UTM Zone 19S, `EPSG:32719`).
+
+---
+
+## 1. Topological Health Diagnosis
+
+Before mutating any geometry, `walk_diagnose_network()` inspects component fragmentation, dead ends (*cul-de-sacs*), and near-miss digitization gaps (*undershoots*) using spatial indexing:
+
+```{r}
+library(walkability)
+library(sf)
+
+data(streets_cusco)
+diag <- walk_diagnose_network(streets_cusco, snap_search_radius_m = 5.0)
+print(diag)
+```
+
+---
+
+## 2. Building the Pedestrian Routing Network
+
+`walk_build_network()` converts `LINESTRING` / `MULTILINESTRING` streets into a clean pedestrian routing graph. It splits shared interior OSM nodes automatically, optionally snaps endpoint gaps and planarizes ground-level crossings (while protecting `bridge`, `tunnel`, and `layer` overpasses), and supports 3D DEM or `Z`-coordinate slope-dependent speeds (`speed_fun = c("constant", "tobler", "higgins")`):
+
+```{r}
+net <- walk_build_network(
+  data = streets_cusco,
+  walk_speed_kmh = 4.5,
+  repair = TRUE,
+  snap_tolerance_m = 5.0,
+  planarize = TRUE,
+  keep_components = "largest",
+  verbose = FALSE
+)
+print(net)
+```
+
+---
+
+## 3. Reachable Walkable Network Length (10-Minute Walk)
+
+`walk_compute_reach()` evaluates the total physical length of streets reachable within a walking time budget from every junction, crediting frontier edges for their exact reachable fraction and preserving parallel street segments:
+
+```{r}
+reach <- walk_compute_reach(net, time_min = 10.0, verbose = FALSE)
+print(reach)
+plot(reach)
+```
+
+---
+
+## 4. Point-to-Point Routing & Clipped Isochrones
+
+Compute optimal shortest paths with `walk_shortest_path()` and non-overlapping concentric isochrone rings (with exact fractional linestring clipping on frontier edges) using `walk_isochrone()`:
+
+```{r}
+coords <- st_coordinates(net$nodes)
+origin_xy <- coords[1, 1:2]
+dest_xy   <- coords[50, 1:2]
+
+route <- walk_shortest_path(net, from = origin_xy, to = dest_xy)
+print(route)
+
+iso <- walk_isochrone(net, origin = origin_xy, time_min = c(5, 10), rings = TRUE)
+plot(iso)
+```
+
+---
+
+## 5. Amenity Accessibility, Composite Walk Score & Spatial Grids
+
+Evaluate distance-decayed or Two-Step Floating Catchment Area (`method = "2sfca"`) accessibility to Points of Interest (`walk_compute_access()`), synthesize a `0-100` composite walkability index (`walk_score()`), and aggregate onto hexagonal neighborhoods (`walk_aggregate_grid()`):
+
+```{r}
+sample_pois <- net$nodes[seq(1, min(100, nrow(net$nodes)), by = 20), ]
+sample_pois$category <- rep(c("food", "health", "parks", "transit", "education"), length.out = nrow(sample_pois))
+
+ws <- walk_score(
+  network = net,
+  pois = sample_pois,
+  category_col = "category",
+  time_min = 10.0,
+  decay = "exponential",
+  verbose = FALSE
+)
+print(ws)
+
+hex_grid <- walk_aggregate_grid(ws, cellsize_m = 250, hex = TRUE)
+plot(hex_grid)
+```
+
+---
+
+## 6. Parallel Edge Betweenness & Street Closure Scenarios
+
+Identify structural bottlenecks and evaluate pedestrianization detours using the native multi-threaded Rust Brandes engine (`walk_betweenness()` and `walk_scenario_betweenness()`):
+
+```{r}
+bw <- walk_betweenness(net, radius_m = 800)
+print(bw)
+plot(bw)
+```

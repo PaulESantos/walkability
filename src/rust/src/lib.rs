@@ -1562,6 +1562,316 @@ fn rust_build_directed_csr(
     )
 }
 
+/// Compute exact or radius-bounded weighted edge betweenness centrality in parallel (Brandes).
+///
+/// @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+/// @param u From-node vector (0-indexed, length m).
+/// @param v To-node vector (0-indexed, length m).
+/// @param wt Edge impedance/length vector (positive, length m).
+/// @param directed Logical; if FALSE, treats each edge as bidirectional and divides undirected pair counts by 2.
+/// @param cutoff Maximum path weight cutoff (`<= 0` for unbounded global betweenness).
+/// @param origin_weights Node origin weights (length n_nodes).
+/// @param dest_weights Node destination weights (length n_nodes).
+/// @param num_threads Number of Rayon worker threads (>= 1).
+/// @return Numeric vector of length `m` giving edge betweenness for each input edge.
+/// @export
+#[extendr]
+fn rust_edge_betweenness(
+    n_nodes: i32,
+    u: Vec<i32>,
+    v: Vec<i32>,
+    wt: Vec<f64>,
+    directed: bool,
+    cutoff: f64,
+    origin_weights: Vec<f64>,
+    dest_weights: Vec<f64>,
+    num_threads: i32,
+) -> Vec<f64> {
+    let n = if n_nodes < 0 {
+        throw_r_error("n_nodes must be non-negative.");
+    } else {
+        n_nodes as usize
+    };
+    let m = u.len();
+    if v.len() != m || wt.len() != m {
+        throw_r_error("u, v, and wt must have the same length.");
+    }
+    if origin_weights.len() != n || dest_weights.len() != n {
+        throw_r_error("origin_weights and dest_weights lengths must equal n_nodes.");
+    }
+    if n == 0 || m == 0 {
+        return vec![0.0; m];
+    }
+
+    // Build adjacency CSR carrying original edge_idx (0..m-1)
+    let mut deg = vec![0usize; n];
+    let mut total_slots = 0usize;
+    for i in 0..m {
+        if u[i] < 0 || v[i] < 0 {
+            continue;
+        }
+        let a = u[i] as usize;
+        let b = v[i] as usize;
+        let w = wt[i];
+        if a >= n || b >= n || a == b || !w.is_finite() || w <= 0.0 {
+            continue;
+        }
+        deg[a] += 1;
+        total_slots += 1;
+        if !directed {
+            deg[b] += 1;
+            total_slots += 1;
+        }
+    }
+
+    let mut head = vec![0usize; n + 1];
+    for i in 0..n {
+        head[i + 1] = head[i] + deg[i];
+    }
+    let mut pos = head[..n].to_vec();
+    let mut to = vec![0usize; total_slots];
+    let mut w_arr = vec![0.0f64; total_slots];
+    let mut e_idx = vec![0usize; total_slots];
+
+    for i in 0..m {
+        if u[i] < 0 || v[i] < 0 {
+            continue;
+        }
+        let a = u[i] as usize;
+        let b = v[i] as usize;
+        let w = wt[i];
+        if a >= n || b >= n || a == b || !w.is_finite() || w <= 0.0 {
+            continue;
+        }
+        let pa = pos[a];
+        to[pa] = b;
+        w_arr[pa] = w;
+        e_idx[pa] = i;
+        pos[a] += 1;
+
+        if !directed {
+            let pb = pos[b];
+            to[pb] = a;
+            w_arr[pb] = w;
+            e_idx[pb] = i;
+            pos[b] += 1;
+        }
+    }
+
+    let use_cutoff = cutoff.is_finite() && cutoff > 0.0;
+    let sources: Vec<usize> = (0..n)
+        .filter(|&s| origin_weights[s].is_finite() && origin_weights[s] > 0.0 && head[s] < head[s + 1])
+        .collect();
+
+    struct BrandesScratch {
+        dist: Vec<f64>,
+        sigma: Vec<f64>,
+        delta: Vec<f64>,
+        done: Vec<u32>,
+        stamp: Vec<u32>,
+        run: u32,
+        preds: Vec<Vec<(usize, usize)>>,
+        stack: Vec<usize>,
+        ht: Vec<f64>,
+        hv: Vec<usize>,
+        local_eb: Vec<f64>,
+    }
+
+    impl BrandesScratch {
+        fn new(n: usize, m: usize) -> Self {
+            Self {
+                dist: vec![0.0; n],
+                sigma: vec![0.0; n],
+                delta: vec![0.0; n],
+                done: vec![0; n],
+                stamp: vec![0; n],
+                run: 1,
+                preds: vec![Vec::new(); n],
+                stack: Vec::with_capacity(n),
+                ht: Vec::with_capacity(1024),
+                hv: Vec::with_capacity(1024),
+                local_eb: vec![0.0; m],
+            }
+        }
+
+        #[inline(always)]
+        fn next_run(&mut self) {
+            if self.run == u32::MAX {
+                self.done.fill(0);
+                self.stamp.fill(0);
+                self.run = 1;
+            } else {
+                self.run += 1;
+            }
+        }
+
+        #[inline(always)]
+        fn push_heap(&mut self, d: f64, node: usize) {
+            let mut j = self.ht.len();
+            self.ht.push(d);
+            self.hv.push(node);
+            while j > 0 {
+                let p = (j - 1) / 2;
+                if self.ht[p] <= self.ht[j] {
+                    break;
+                }
+                self.ht.swap(p, j);
+                self.hv.swap(p, j);
+                j = p;
+            }
+        }
+
+        #[inline(always)]
+        fn pop_heap(&mut self) -> (f64, usize) {
+            let min_d = self.ht[0];
+            let min_v = self.hv[0];
+            let last = self.ht.len() - 1;
+            if last > 0 {
+                self.ht[0] = self.ht[last];
+                self.hv[0] = self.hv[last];
+                self.ht.truncate(last);
+                self.hv.truncate(last);
+                let size = self.ht.len();
+                let mut i = 0;
+                loop {
+                    let l = 2 * i + 1;
+                    let r = 2 * i + 2;
+                    let mut k = i;
+                    if l < size && self.ht[l] < self.ht[k] {
+                        k = l;
+                    }
+                    if r < size && self.ht[r] < self.ht[k] {
+                        k = r;
+                    }
+                    if k == i {
+                        break;
+                    }
+                    self.ht.swap(i, k);
+                    self.hv.swap(i, k);
+                    i = k;
+                }
+            } else {
+                self.ht.clear();
+                self.hv.clear();
+            }
+            (min_d, min_v)
+        }
+    }
+
+    let compute_fn = || {
+        sources
+            .par_iter()
+            .fold(
+                || BrandesScratch::new(n, m),
+                |mut sc, &s| {
+                    let w_orig = origin_weights[s];
+                    sc.next_run();
+                    let run = sc.run;
+
+                    sc.dist[s] = 0.0;
+                    sc.sigma[s] = 1.0;
+                    sc.delta[s] = 0.0;
+                    sc.stamp[s] = run;
+                    sc.preds[s].clear();
+                    sc.stack.clear();
+                    sc.ht.clear();
+                    sc.hv.clear();
+                    sc.push_heap(0.0, s);
+
+                    while !sc.ht.is_empty() {
+                        let (d_u, curr) = sc.pop_heap();
+                        if sc.done[curr] == run {
+                            continue;
+                        }
+                        sc.done[curr] = run;
+                        sc.stack.push(curr);
+
+                        let sig_u = sc.sigma[curr];
+                        let start = head[curr];
+                        let end = head[curr + 1];
+                        for idx in start..end {
+                            let nb = to[idx];
+                            let w = w_arr[idx];
+                            let nd = d_u + w;
+                            if use_cutoff && nd > cutoff {
+                                continue;
+                            }
+                            let tol = 1e-10 * (1.0 + nd);
+                            if sc.stamp[nb] != run {
+                                sc.stamp[nb] = run;
+                                sc.dist[nb] = nd;
+                                sc.sigma[nb] = sig_u;
+                                sc.delta[nb] = 0.0;
+                                sc.preds[nb].clear();
+                                sc.preds[nb].push((curr, e_idx[idx]));
+                                sc.push_heap(nd, nb);
+                            } else if nd < sc.dist[nb] - tol {
+                                sc.dist[nb] = nd;
+                                sc.sigma[nb] = sig_u;
+                                sc.preds[nb].clear();
+                                sc.preds[nb].push((curr, e_idx[idx]));
+                                sc.push_heap(nd, nb);
+                            } else if (nd - sc.dist[nb]).abs() <= tol {
+                                sc.sigma[nb] += sig_u;
+                                sc.preds[nb].push((curr, e_idx[idx]));
+                            }
+                        }
+                    }
+
+                    while let Some(w_node) = sc.stack.pop() {
+                        if w_node == s {
+                            continue;
+                        }
+                        let sig_w = sc.sigma[w_node];
+                        if sig_w <= 0.0 {
+                            continue;
+                        }
+                        let d_w = dest_weights[w_node];
+                        let w_dest = if d_w.is_finite() && d_w > 0.0 { d_w } else { 0.0 };
+                        let total_flow = w_dest + sc.delta[w_node];
+                        if total_flow <= 0.0 {
+                            continue;
+                        }
+                        for &(p_node, eid) in &sc.preds[w_node] {
+                            let c = (sc.sigma[p_node] / sig_w) * total_flow;
+                            sc.local_eb[eid] += w_orig * c;
+                            sc.delta[p_node] += c;
+                        }
+                    }
+
+                    sc
+                },
+            )
+            .map(|sc| sc.local_eb)
+            .reduce(
+                || vec![0.0f64; m],
+                |mut a, b| {
+                    for i in 0..m {
+                        a[i] += b[i];
+                    }
+                    a
+                },
+            )
+    };
+
+    let thread_count = num_threads.clamp(1, 64) as usize;
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(thread_count)
+        .build();
+    let mut eb = match pool {
+        Ok(p) => p.install(compute_fn),
+        Err(_) => compute_fn(),
+    };
+
+    if !directed {
+        for val in &mut eb {
+            *val *= 0.5;
+        }
+    }
+
+    eb
+}
+
 // Module definition
 extendr_module! {
     mod walkability;
@@ -1574,4 +1884,5 @@ extendr_module! {
     fn rust_isochrone_subgraph;
     fn rust_compute_access_multi;
     fn rust_compute_access_decay;
+    fn rust_edge_betweenness;
 }

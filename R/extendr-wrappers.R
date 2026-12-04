@@ -135,4 +135,19 @@ rust_compute_access_multi <- function(n_nodes, head_num, to, wt, target_nodes, p
 #' @export
 rust_compute_access_decay <- function(n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, decay_type, decay_param, k_nearest, num_threads) .Call(wrap__rust_compute_access_decay, n_nodes, head_num, to, wt, target_nodes, poi_nodes, poi_weights, cutoff, decay_type, decay_param, k_nearest, num_threads)
 
+#' Compute exact or radius-bounded weighted edge betweenness centrality in parallel (Brandes).
+#'
+#' @param n_nodes Number of nodes in the graph (0-indexed: 0..n-1).
+#' @param u From-node vector (0-indexed, length m).
+#' @param v To-node vector (0-indexed, length m).
+#' @param wt Edge impedance/length vector (positive, length m).
+#' @param directed Logical; if FALSE, treats each edge as bidirectional and divides undirected pair counts by 2.
+#' @param cutoff Maximum path weight cutoff (`<= 0` for unbounded global betweenness).
+#' @param origin_weights Node origin weights (length n_nodes).
+#' @param dest_weights Node destination weights (length n_nodes).
+#' @param num_threads Number of Rayon worker threads (>= 1).
+#' @return Numeric vector of length `m` giving edge betweenness for each input edge.
+#' @export
+rust_edge_betweenness <- function(n_nodes, u, v, wt, directed, cutoff, origin_weights, dest_weights, num_threads) .Call(wrap__rust_edge_betweenness, n_nodes, u, v, wt, directed, cutoff, origin_weights, dest_weights, num_threads)
+
 # nolint end

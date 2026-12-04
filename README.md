@@ -200,10 +200,15 @@ guide for details.*
 
 ## Documentation & Vignettes
 
-- **[Guía de Inicio
-  Rápido](https://paulesantos.github.io/walkability/articles/walkability-guide.html)**:
-  Complete step-by-step workflow with user-provided datasets, network
-  repair, and diagnostic plots.
+- **[Getting Started with walkability
+  (English)](https://paulesantos.github.io/walkability/articles/getting-started.html)**:
+  End-to-end English guide covering topological diagnostics, 3D slope
+  speeds, reach, clipped isochrones, decayed POI accessibility,
+  `walk_score()`, hexagonal grids, and Rust edge betweenness.
+- **[Guía de Inicio Rápido
+  (Español)](https://paulesantos.github.io/walkability/articles/walkability-guide.html)**:
+  Complete step-by-step workflow in Spanish with user-provided datasets,
+  network repair, and diagnostic plots.
 - **[Análisis Avanzado: Ruteo, Isócronas, Accesibilidad y
   Escenarios](https://paulesantos.github.io/walkability/articles/analisis-avanzado.html)**:
   Routing, concentric isochrones, decayed POI accessibility, composite

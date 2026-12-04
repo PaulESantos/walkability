@@ -10,7 +10,10 @@ walk_betweenness(
   radius_m = NULL,
   weights = "length_m",
   directed = FALSE,
-  normalized = TRUE
+  normalized = TRUE,
+  origin_weights = NULL,
+  dest_weights = NULL,
+  n_threads = 2L
 )
 }
 \arguments{
@@ -27,6 +30,12 @@ If \code{NULL} or \code{<= 0}, calculates global betweenness across the entire c
 \item{directed}{Logical. If \code{TRUE}, considers directed edges; default is \code{FALSE} (bidirectional pedestrian walkability).}
 
 \item{normalized}{Logical. If \code{TRUE}, adds a normalized score (0 to 100) and percentile rank. Default is \code{TRUE}.}
+
+\item{origin_weights}{Optional numeric vector of origin weights (e.g. population) of length \code{nrow(network$nodes)}. Defaults to \code{1.0} per node.}
+
+\item{dest_weights}{Optional numeric vector of destination weights (e.g. POI capacity) of length \code{nrow(network$nodes)}. Defaults to \code{1.0} per node.}
+
+\item{n_threads}{Number of parallel Rayon threads to use (integer >= 1, default \code{2L}).}
 }
 \value{
 A \code{walk_betweenness} S3 object containing:
@@ -65,10 +74,8 @@ shortest-path flow, avoiding artificial topological breaks.
 }
 }
 \examples{
-if (requireNamespace("igraph", quietly = TRUE)) {
-  data(streets_cusco)
-  net <- walk_build_network(streets_cusco, verbose = FALSE)
-  bw <- walk_betweenness(net)
-  print(bw)
-}
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+bw <- walk_betweenness(net)
+print(bw)
 }

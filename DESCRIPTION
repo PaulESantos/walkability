@@ -34,7 +34,6 @@ Suggests:
     arrow,
     bslib,
     dplyr,
-    igraph,
     knitr,
     mapgl,
     osmdata,

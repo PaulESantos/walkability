@@ -115,6 +115,16 @@ walk_isochrone <- function(network,
     if (nrow(sub_edges) == 0) {
       next
     }
+    sub_edges <- .clip_isochrone_frontier_edges(
+      sub_edges = sub_edges,
+      n_nodes = n_nodes,
+      reached_nodes = res$reached_nodes,
+      node_times = res$node_times,
+      cutoff_s = cutoff_s
+    )
+    if (nrow(sub_edges) == 0) {
+      next
+    }
     sub_edges$cutoff_min <- t_min
 
     # Create polygon geometry
@@ -164,9 +174,9 @@ walk_isochrone <- function(network,
     cli::cli_abort("No walkable streets reachable within specified time cutoffs from origin node {src_idx}.")
   }
 
-  all_polys <- do.call(rbind, poly_list)
+  all_polys <- if (length(poly_list) == 1L) poly_list[[1L]] else do.call(rbind, unname(poly_list))
   cumulative_polys <- all_polys
-  all_edges <- do.call(rbind, edge_list)
+  all_edges <- if (length(edge_list) == 1L) edge_list[[1L]] else do.call(rbind, unname(edge_list))
 
   # Construct non-overlapping concentric rings if requested and multiple cutoffs exist
   if (isTRUE(rings) && nrow(all_polys) > 1) {
@@ -315,4 +325,101 @@ plot.walk_isochrone <- function(x, show_network = TRUE, ...) {
     )
 
   p
+}
+
+# ------------------------------------------------------------------------------
+# Internal Exact Fractional Linestring Clipping Helpers
+# ------------------------------------------------------------------------------
+
+.clip_coords_interval <- function(xy, f0, f1) {
+  xy <- unname(as.matrix(xy[, 1:2, drop = FALSE]))
+  n_pts <- nrow(xy)
+  if (n_pts < 2L || f1 <= f0) return(NULL)
+  if (f0 <= 1e-7 && f1 >= 1.0 - 1e-7) return(sf::st_linestring(xy))
+
+  dx <- diff(xy[, 1])
+  dy <- diff(xy[, 2])
+  seg_d <- sqrt(dx * dx + dy * dy)
+  tot_d <- sum(seg_d)
+  if (tot_d <= 0) return(NULL)
+
+  cum_f <- c(0.0, cumsum(seg_d) / tot_d)
+
+  interp_at <- function(f) {
+    if (f <= 0.0) return(xy[1, ])
+    if (f >= 1.0) return(xy[n_pts, ])
+    k <- max(1L, min(n_pts - 1L, findInterval(f, cum_f, rightmost.closed = TRUE)))
+    denom <- cum_f[k + 1L] - cum_f[k]
+    alpha <- if (denom > 0) (f - cum_f[k]) / denom else 0.0
+    xy[k, ] + alpha * (xy[k + 1L, ] - xy[k, ])
+  }
+
+  p_start <- interp_at(f0)
+  p_end <- interp_at(f1)
+  mid_idx <- which(cum_f > f0 + 1e-7 & cum_f < f1 - 1e-7)
+  out_xy <- if (length(mid_idx) > 0L) {
+    rbind(p_start, xy[mid_idx, , drop = FALSE], p_end)
+  } else {
+    rbind(p_start, p_end)
+  }
+  dimnames(out_xy) <- NULL
+  sf::st_linestring(out_xy)
+}
+
+.clip_isochrone_frontier_edges <- function(sub_edges, n_nodes, reached_nodes, node_times, cutoff_s) {
+  node_t <- rep(Inf, n_nodes)
+  if (length(reached_nodes) > 0L) {
+    valid_r <- reached_nodes >= 0L & reached_nodes < n_nodes
+    node_t[reached_nodes[valid_r] + 1L] <- node_times[valid_r]
+  }
+
+  u_vec <- sub_edges$from_node
+  v_vec <- sub_edges$to_node
+  w_vec <- sub_edges$travel_time_s
+  w_rev <- if ("travel_time_rev_s" %in% names(sub_edges)) sub_edges$travel_time_rev_s else w_vec
+
+  tu <- node_t[u_vec + 1L]
+  tv <- node_t[v_vec + 1L]
+
+  fu <- ifelse(tu <= cutoff_s, ifelse(w_vec <= 0, 1.0, pmin(1.0, pmax(0.0, (cutoff_s - tu) / w_vec))), 0.0)
+  fv <- ifelse(tv <= cutoff_s, ifelse(w_rev <= 0, 1.0, pmin(1.0, pmax(0.0, (cutoff_s - tv) / w_rev))), 0.0)
+
+  needs_clip <- (fu + fv) < 0.9999
+  if (!any(needs_clip)) return(sub_edges)
+
+  geom <- sf::st_geometry(sub_edges)
+  attrs <- sf::st_drop_geometry(sub_edges)
+  crs_obj <- sf::st_crs(sub_edges)
+  sf_col <- attr(sub_edges, "sf_column")
+
+  keep_rows <- which(!needs_clip)
+  out_geoms <- lapply(keep_rows, function(j) geom[[j]])
+  out_idx <- keep_rows
+
+  clip_rows <- which(needs_clip)
+  for (i in clip_rows) {
+    xy <- sf::st_coordinates(geom[[i]])
+    if (nrow(xy) < 2L) next
+    if (fu[i] > 1e-6) {
+      g1 <- .clip_coords_interval(xy, 0.0, fu[i])
+      if (!is.null(g1)) {
+        out_geoms[[length(out_geoms) + 1L]] <- g1
+        out_idx <- c(out_idx, i)
+      }
+    }
+    if (fv[i] > 1e-6) {
+      g2 <- .clip_coords_interval(xy, 1.0 - fv[i], 1.0)
+      if (!is.null(g2)) {
+        out_geoms[[length(out_geoms) + 1L]] <- g2
+        out_idx <- c(out_idx, i)
+      }
+    }
+  }
+
+  if (length(out_geoms) == 0L) return(sub_edges[0, ])
+
+  new_sfc <- sf::st_sfc(out_geoms, crs = crs_obj, recompute_bbox = TRUE)
+  df_out <- if (ncol(attrs) > 0L) attrs[out_idx, , drop = FALSE] else data.frame(row.names = seq_along(out_geoms))
+  df_out[[sf_col]] <- new_sfc
+  sf::st_as_sf(df_out, sf_column_name = sf_col, crs = crs_obj)
 }

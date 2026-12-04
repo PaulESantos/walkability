@@ -47,12 +47,14 @@ navbar:
       href: index.html
     intro:
       text: "Get Started"
-      href: articles/walkability-guide.html
+      href: articles/getting-started.html
     articles:
       text: Articles
       menu:
         - text: "Tutorials & Workflows"
-        - text: "Guía de Inicio Rápido (Get Started)"
+        - text: "Getting Started with walkability (English)"
+          href: articles/getting-started.html
+        - text: "Guía de Inicio Rápido (Español)"
           href: articles/walkability-guide.html
         - text: "Análisis Avanzado: Ruteo, Isócronas y Accesibilidad"
           href: articles/analisis-avanzado.html
@@ -182,3 +184,4 @@ reference:
       - rust_isochrone_subgraph
       - rust_compute_access_multi
       - rust_compute_access_decay
+      - rust_edge_betweenness

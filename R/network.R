@@ -153,7 +153,7 @@ walk_build_network <- function(data,
   if (repair) {
     if (snap_tolerance_m > 0) {
       if (verbose) cli::cli_alert_info("Snapping endpoint gaps within {snap_tolerance_m} meters...")
-      lines <- sf::st_snap(lines, lines, tolerance = snap_tolerance_m)
+      lines <- .snap_lines_indexed(lines, tolerance = snap_tolerance_m)
     }
 
     if (planarize) {
@@ -525,10 +525,60 @@ print.walk_network <- function(x, ...) {
   if (nrow(sep_lines) > 0L) rbind(ground_noded, sep_lines) else ground_noded
 }
 
+.snap_lines_indexed <- function(lines, tolerance) {
+  n_lines <- nrow(lines)
+  if (n_lines <= 1L || tolerance <= 0) return(lines)
+
+  geom <- sf::st_geometry(lines)
+  coords <- sf::st_coordinates(geom)
+  if (nrow(coords) == 0L) return(lines)
+
+  lids <- coords[, "L1"]
+  first_idx <- which(!duplicated(lids))
+  last_idx <- which(!duplicated(lids, fromLast = TRUE))
+
+  # Identify candidate endpoint-to-line pairs within tolerance via GEOS STRtree
+  end_xy <- rbind(coords[first_idx, c("X", "Y"), drop = FALSE],
+                  coords[last_idx, c("X", "Y"), drop = FALSE])
+  end_line_id <- c(seq_len(n_lines), seq_len(n_lines))
+  end_sfc <- sf::st_sfc(
+    lapply(seq_len(nrow(end_xy)), function(i) sf::st_point(end_xy[i, ])),
+    crs = sf::st_crs(lines)
+  )
+
+  near_list <- sf::st_is_within_distance(end_sfc, geom, dist = tolerance)
+  lines_to_snap <- unique(end_line_id[lengths(near_list) > 1L])
+  if (length(lines_to_snap) == 0L) return(lines)
+
+  line_nbs <- sf::st_is_within_distance(geom[lines_to_snap], geom, dist = tolerance)
+  for (k in seq_along(lines_to_snap)) {
+    i <- lines_to_snap[k]
+    nbs <- setdiff(line_nbs[[k]], i)
+    if (length(nbs) > 0L) {
+      # Only snap if an endpoint of line i is still disconnected (> 0.001 m) from nbs
+      pts_i <- sf::st_coordinates(geom[i])[, c("X", "Y"), drop = FALSE]
+      ep_i <- sf::st_sfc(
+        sf::st_point(pts_i[1, ]),
+        sf::st_point(pts_i[nrow(pts_i), ]),
+        crs = sf::st_crs(lines)
+      )
+      nb_union <- sf::st_union(geom[nbs])
+      d_ep <- as.numeric(sf::st_distance(ep_i, nb_union))
+      if (any(d_ep > 0.001 & d_ep <= tolerance)) {
+        geom[i] <- sf::st_snap(geom[i], nb_union, tolerance = tolerance)
+      }
+    }
+  }
+
+  sf::st_geometry(lines) <- geom
+  lines
+}
+
 .compute_edge_travel_times <- function(lines, start_pts, end_pts, lengths_m,
                                        walk_speed_kmh, speed_fun, steps_factor, elevation) {
   base_ms <- walk_speed_kmh / 3.6
-  edge_factor <- rep(1.0, nrow(lines))
+  n_lines <- nrow(lines)
+  edge_factor <- rep(1.0, n_lines)
 
   cols <- tolower(names(lines))
   hw_idx <- which(cols %in% c("highway", "class", "road_class"))
@@ -538,53 +588,76 @@ print.walk_network <- function(x, ...) {
     edge_factor[!is.na(hw_val) & hw_val == "steps"] <- steps_factor
   }
 
-  z_start <- NULL
-  z_end <- NULL
-
-  if (speed_fun != "constant") {
-    if (!is.null(elevation)) {
-      if (inherits(elevation, "SpatRaster") && requireNamespace("terra", quietly = TRUE)) {
-        crs_net <- sf::st_crs(lines)
-        pts_s <- sf::st_sf(geometry = sf::st_sfc(lapply(seq_len(nrow(start_pts)), function(i) sf::st_point(start_pts[i, ])), crs = crs_net))
-        pts_e <- sf::st_sf(geometry = sf::st_sfc(lapply(seq_len(nrow(end_pts)), function(i) sf::st_point(end_pts[i, ])), crs = crs_net))
-        z_start <- as.numeric(terra::extract(elevation, terra::vect(pts_s))[, 2])
-        z_end <- as.numeric(terra::extract(elevation, terra::vect(pts_e))[, 2])
-      }
+  speed_scalar_from_grade <- function(g) {
+    kmh <- if (speed_fun == "tobler") {
+      6.0 * exp(-3.5 * abs(g + 0.05))
     } else {
-      coords <- sf::st_coordinates(lines)
-      if ("Z" %in% colnames(coords)) {
-        lids <- coords[, "L1"]
-        z_start <- coords[!duplicated(lids), "Z"]
-        z_end <- coords[!duplicated(lids, fromLast = TRUE), "Z"]
-      }
+      # Higgins (2021) GPS-calibrated urban pedestrian function (~4.4 km/h flat, peak at -3.3%)
+      4.4 * exp(-3.5 * abs(g + 0.033)) / exp(-3.5 * 0.033)
     }
+    pmin(2.5, pmax(0.3, kmh / 3.6))
   }
 
-  if (!is.null(z_start) && !is.null(z_end) &&
-      length(z_start) == nrow(lines) && length(z_end) == nrow(lines) &&
-      any(is.finite(z_start) & is.finite(z_end))) {
-    dz <- z_end - z_start
-    dz[!is.finite(dz)] <- 0.0
-    g_uv <- dz / pmax(1.0, lengths_m)
-    g_vu <- -g_uv
-
-    speed_from_grade <- function(g) {
-      kmh <- if (speed_fun == "tobler") {
-        6.0 * exp(-3.5 * abs(g + 0.05))
-      } else {
-        # Higgins (2021) GPS-calibrated urban pedestrian function (~4.4 km/h flat, peak at -3.3%)
-        4.4 * exp(-3.5 * abs(g + 0.033)) / exp(-3.5 * 0.033)
+  if (speed_fun != "constant") {
+    seg_coords <- NULL
+    if (!is.null(elevation) && inherits(elevation, "SpatRaster") &&
+        requireNamespace("terra", quietly = TRUE)) {
+      # Subdivide long segments (<= 50 m) so hills/valleys within an edge are captured
+      seg_geom <- sf::st_segmentize(sf::st_geometry(lines), dfMaxLength = 50)
+      raw_c <- sf::st_coordinates(seg_geom)
+      if (nrow(raw_c) > 0L) {
+        v_vect <- terra::vect(raw_c[, c("X", "Y"), drop = FALSE], type = "points",
+                              crs = sf::st_crs(lines)$wkt)
+        z_vals <- as.numeric(terra::extract(elevation, v_vect)[, 2])
+        seg_coords <- cbind(X = raw_c[, "X"], Y = raw_c[, "Y"], Z = z_vals, L1 = raw_c[, "L1"])
       }
-      pmin(2.5, pmax(0.3, (kmh / 3.6))) * edge_factor
+    } else {
+      raw_c <- sf::st_coordinates(lines)
+      if ("Z" %in% colnames(raw_c)) {
+        seg_coords <- raw_c[, c("X", "Y", "Z", "L1"), drop = FALSE]
+      }
     }
 
-    v_uv <- speed_from_grade(g_uv)
-    v_vu <- speed_from_grade(g_vu)
-    return(list(
-      wt_uv = lengths_m / v_uv,
-      wt_vu = lengths_m / v_vu,
-      directed = TRUE
-    ))
+    if (!is.null(seg_coords) && nrow(seg_coords) >= 2L && any(is.finite(seg_coords[, "Z"]))) {
+      l1 <- seg_coords[, "L1"]
+      same_line <- l1[-1L] == l1[-length(l1)]
+      if (any(same_line)) {
+        idx1 <- which(same_line)
+        idx2 <- idx1 + 1L
+        line_id_sub <- l1[idx1]
+
+        dx <- seg_coords[idx2, "X"] - seg_coords[idx1, "X"]
+        dy <- seg_coords[idx2, "Y"] - seg_coords[idx1, "Y"]
+        ds_raw <- sqrt(dx * dx + dy * dy)
+        dz <- seg_coords[idx2, "Z"] - seg_coords[idx1, "Z"]
+        dz[!is.finite(dz)] <- 0.0
+
+        # Scale planar sub-segment lengths to match exact sf::st_length(lines)
+        sum_ds <- rowsum(ds_raw, line_id_sub, reorder = FALSE)
+        parent_ids <- as.integer(rownames(sum_ds))
+        scale_map <- rep(1.0, n_lines)
+        pos_sum <- sum_ds[, 1] > 0
+        scale_map[parent_ids[pos_sum]] <- lengths_m[parent_ids[pos_sum]] / sum_ds[pos_sum, 1]
+        ds <- ds_raw * scale_map[line_id_sub]
+
+        g_uv <- dz / pmax(0.5, ds)
+        v_uv <- speed_scalar_from_grade(g_uv) * edge_factor[line_id_sub]
+        v_vu <- speed_scalar_from_grade(-g_uv) * edge_factor[line_id_sub]
+
+        t_uv_sub <- ds / v_uv
+        t_vu_sub <- ds / v_vu
+
+        wt_uv <- lengths_m / (base_ms * edge_factor)
+        wt_vu <- wt_uv
+        agg_uv <- rowsum(t_uv_sub, line_id_sub, reorder = FALSE)
+        agg_vu <- rowsum(t_vu_sub, line_id_sub, reorder = FALSE)
+        pids <- as.integer(rownames(agg_uv))
+        wt_uv[pids] <- agg_uv[, 1]
+        wt_vu[pids] <- agg_vu[, 1]
+
+        return(list(wt_uv = wt_uv, wt_vu = wt_vu, directed = TRUE))
+      }
+    }
   }
 
   wt_flat <- lengths_m / (base_ms * edge_factor)

@@ -7,6 +7,10 @@
 * Added `walk_score()` for composite `0-100` pedestrian walkability scoring combining decayed POI accessibility and local street connectivity.
 * Added `walk_aggregate_grid()` for hexagonal and square spatial grid aggregation and `walk_flag_edge_effect()` to identify boundary-truncated peripheral nodes.
 * Added `walk_download_pois()` for OpenStreetMap amenity retrieval and expanded `walk_download_osm()` with `buffer_m`, `foot`/`access` filtering, and `network_type = c("walk", "sidewalk")`.
+* Replaced `igraph` dependency in `walk_betweenness()` and `walk_scenario_betweenness()` with a native multi-threaded Rust Brandes kernel (`rust_edge_betweenness()`) supporting radius cutoffs and origin/destination node weights.
+* Upgraded `walk_build_network()` slope calculation to sample DEM elevations across subdivided sub-segments (`<= 50 m`) and multi-vertex `LINESTRING Z` profiles, and replaced global $O(E^2)$ `st_snap` with localized spatial-index snapping.
+* Added exact fractional `LINESTRING` clipping along frontier edges in `walk_isochrone()`.
+* Modularized interactive Shiny application internals into `R/app.R`, `R/app_i18n.R`, `R/app_ui.R`, `R/app_io.R`, and `R/app_server.R`, and added an English introductory vignette (`vignettes/getting-started.Rmd`).
 * Fixed exact node-pair matching in `walk_isochrone()`, physical network distance tracking and RNG state restoration (`seed`) in `walk_compute_circuity()`, spatial-index undershoot lookup in `walk_diagnose_network()`, and unified English labels across `walk_betweenness()`.
 
 # walkability 0.1.0
