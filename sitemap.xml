@@ -6,6 +6,7 @@
 <url><loc>https://paulesantos.github.io/walkability/SUPPORT.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/articles/analisis-avanzado.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/articles/ciudades-referencia.html</loc></url>
+<url><loc>https://paulesantos.github.io/walkability/articles/getting-started.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/articles/index.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/articles/metodologia-y-supuestos.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/articles/visualizacion-avanzada.html</loc></url>
@@ -45,6 +46,7 @@
 <url><loc>https://paulesantos.github.io/walkability/reference/rust_compute_access_multi.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/reference/rust_compute_circuity_sample.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/reference/rust_compute_reachable_length.html</loc></url>
+<url><loc>https://paulesantos.github.io/walkability/reference/rust_edge_betweenness.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/reference/rust_isochrone_subgraph.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/reference/rust_shortest_path.html</loc></url>
 <url><loc>https://paulesantos.github.io/walkability/reference/streets_arequipa.html</loc></url>

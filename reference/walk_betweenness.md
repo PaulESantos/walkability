@@ -15,7 +15,10 @@ walk_betweenness(
   radius_m = NULL,
   weights = "length_m",
   directed = FALSE,
-  normalized = TRUE
+  normalized = TRUE,
+  origin_weights = NULL,
+  dest_weights = NULL,
+  n_threads = 2L
 )
 ```
 
@@ -52,6 +55,20 @@ walk_betweenness(
 
   Logical. If `TRUE`, adds a normalized score (0 to 100) and percentile
   rank. Default is `TRUE`.
+
+- origin_weights:
+
+  Optional numeric vector of origin weights (e.g. population) of length
+  `nrow(network$nodes)`. Defaults to `1.0` per node.
+
+- dest_weights:
+
+  Optional numeric vector of destination weights (e.g. POI capacity) of
+  length `nrow(network$nodes)`. Defaults to `1.0` per node.
+
+- n_threads:
+
+  Number of parallel Rayon threads to use (integer \>= 1, default `2L`).
 
 ## Value
 
@@ -110,12 +127,10 @@ breaks.
 ## Examples
 
 ``` r
-if (requireNamespace("igraph", quietly = TRUE)) {
-  data(streets_cusco)
-  net <- walk_build_network(streets_cusco, verbose = FALSE)
-  bw <- walk_betweenness(net)
-  print(bw)
-}
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+bw <- walk_betweenness(net)
+print(bw)
 #> 
 #> ── Walkability: Edge Betweenness Centrality ────────────────────────────────────
 #> ℹ Evaluated segments: 809 | Radius: Global | Snap: 0m

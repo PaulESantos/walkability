@@ -45,6 +45,25 @@
   [`walk_download_osm()`](https://paulesantos.github.io/walkability/reference/walk_download_osm.md)
   with `buffer_m`, `foot`/`access` filtering, and
   `network_type = c("walk", "sidewalk")`.
+- Replaced `igraph` dependency in
+  [`walk_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_betweenness.md)
+  and
+  [`walk_scenario_betweenness()`](https://paulesantos.github.io/walkability/reference/walk_scenario_betweenness.md)
+  with a native multi-threaded Rust Brandes kernel
+  ([`rust_edge_betweenness()`](https://paulesantos.github.io/walkability/reference/rust_edge_betweenness.md))
+  supporting radius cutoffs and origin/destination node weights.
+- Upgraded
+  [`walk_build_network()`](https://paulesantos.github.io/walkability/reference/walk_build_network.md)
+  slope calculation to sample DEM elevations across subdivided
+  sub-segments (`<= 50 m`) and multi-vertex `LINESTRING Z` profiles, and
+  replaced global $`O(E^2)`$`st_snap` with localized spatial-index
+  snapping.
+- Added exact fractional `LINESTRING` clipping along frontier edges in
+  [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md).
+- Modularized interactive Shiny application internals into `R/app.R`,
+  `R/app_i18n.R`, `R/app_ui.R`, `R/app_io.R`, and `R/app_server.R`, and
+  added an English introductory vignette
+  (`vignettes/getting-started.Rmd`).
 - Fixed exact node-pair matching in
   [`walk_isochrone()`](https://paulesantos.github.io/walkability/reference/walk_isochrone.md),
   physical network distance tracking and RNG state restoration (`seed`)

@@ -16,12 +16,13 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../index.html" aria-label="Home"><span class="fa fa-home"></span></a></li>
-<li class="nav-item"><a class="nav-link" href="../articles/walkability-guide.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/getting-started.html">Get Started</a></li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><h6 class="dropdown-header" data-toc-skip>Tutorials &amp; Workflows</h6></li>
-    <li><a class="dropdown-item" href="../articles/walkability-guide.html">Guía de Inicio Rápido (Get Started)</a></li>
+    <li><a class="dropdown-item" href="../articles/getting-started.html">Getting Started with walkability (English)</a></li>
+    <li><a class="dropdown-item" href="../articles/walkability-guide.html">Guía de Inicio Rápido (Español)</a></li>
     <li><a class="dropdown-item" href="../articles/analisis-avanzado.html">Análisis Avanzado: Ruteo, Isócronas y Accesibilidad</a></li>
     <li><a class="dropdown-item" href="../articles/visualizacion-avanzada.html">Visualización Avanzada con ggplot2 y patchwork</a></li>
     <li><hr class="dropdown-divider"></li>
@@ -54,6 +55,10 @@
 <li>Added <code><a href="../reference/walk_score.html">walk_score()</a></code> for composite <code>0-100</code> pedestrian walkability scoring combining decayed POI accessibility and local street connectivity.</li>
 <li>Added <code><a href="../reference/walk_aggregate_grid.html">walk_aggregate_grid()</a></code> for hexagonal and square spatial grid aggregation and <code><a href="../reference/walk_flag_edge_effect.html">walk_flag_edge_effect()</a></code> to identify boundary-truncated peripheral nodes.</li>
 <li>Added <code><a href="../reference/walk_download_pois.html">walk_download_pois()</a></code> for OpenStreetMap amenity retrieval and expanded <code><a href="../reference/walk_download_osm.html">walk_download_osm()</a></code> with <code>buffer_m</code>, <code>foot</code>/<code>access</code> filtering, and <code>network_type = c("walk", "sidewalk")</code>.</li>
+<li>Replaced <code>igraph</code> dependency in <code><a href="../reference/walk_betweenness.html">walk_betweenness()</a></code> and <code><a href="../reference/walk_scenario_betweenness.html">walk_scenario_betweenness()</a></code> with a native multi-threaded Rust Brandes kernel (<code><a href="../reference/rust_edge_betweenness.html">rust_edge_betweenness()</a></code>) supporting radius cutoffs and origin/destination node weights.</li>
+<li>Upgraded <code><a href="../reference/walk_build_network.html">walk_build_network()</a></code> slope calculation to sample DEM elevations across subdivided sub-segments (<code>&lt;= 50 m</code>) and multi-vertex <code>LINESTRING Z</code> profiles, and replaced global <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false" form="prefix">(</mo><msup><mi>E</mi><mn>2</mn></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">O(E^2)</annotation></semantics></math><code>st_snap</code> with localized spatial-index snapping.</li>
+<li>Added exact fractional <code>LINESTRING</code> clipping along frontier edges in <code><a href="../reference/walk_isochrone.html">walk_isochrone()</a></code>.</li>
+<li>Modularized interactive Shiny application internals into <code>R/app.R</code>, <code>R/app_i18n.R</code>, <code>R/app_ui.R</code>, <code>R/app_io.R</code>, and <code>R/app_server.R</code>, and added an English introductory vignette (<code>vignettes/getting-started.Rmd</code>).</li>
 <li>Fixed exact node-pair matching in <code><a href="../reference/walk_isochrone.html">walk_isochrone()</a></code>, physical network distance tracking and RNG state restoration (<code>seed</code>) in <code><a href="../reference/walk_compute_circuity.html">walk_compute_circuity()</a></code>, spatial-index undershoot lookup in <code><a href="../reference/walk_diagnose_network.html">walk_diagnose_network()</a></code>, and unified English labels across <code><a href="../reference/walk_betweenness.html">walk_betweenness()</a></code>.</li>
 </ul></div>
     <div class="section level2">

@@ -211,3 +211,6 @@ Dijkstra search.
 - [`rust_compute_access_decay()`](https://paulesantos.github.io/walkability/reference/rust_compute_access_decay.md)
   : Compute POI accessibility with distance-decay weighting and
   k-nearest mean travel time.
+- [`rust_edge_betweenness()`](https://paulesantos.github.io/walkability/reference/rust_edge_betweenness.md)
+  : Compute exact or radius-bounded weighted edge betweenness centrality
+  in parallel (Brandes).

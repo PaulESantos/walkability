@@ -46,15 +46,10 @@ augmented edges with delta betweenness, and top diverted streets.
 ## Examples
 
 ``` r
-if (requireNamespace("igraph", quietly = TRUE)) {
-  data(streets_cusco)
-  net <- walk_build_network(streets_cusco, verbose = FALSE)
-  sim <- walk_scenario_betweenness(net, closed_edges = c(5, 10))
-  print(sim)
-}
-#> ℹ Computing baseline network betweenness...
-#> ℹ Simulating closure of 2 segments and rebuilding topology...
-#> ℹ Recomputing post-closure betweenness...
+data(streets_cusco)
+net <- walk_build_network(streets_cusco, verbose = FALSE)
+sim <- walk_scenario_betweenness(net, closed_edges = c(5, 10), verbose = FALSE)
+print(sim)
 #> 
 #> ── Walkability: Closure Simulation & Betweenness Redistribution ────────────────
 #> ℹ Closed segments: 2 (259.6 m removed)

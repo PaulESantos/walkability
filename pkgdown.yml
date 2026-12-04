@@ -4,10 +4,11 @@ pkgdown_sha: ~
 articles:
   analisis-avanzado: analisis-avanzado.html
   ciudades-referencia: ciudades-referencia.html
+  getting-started: getting-started.html
   metodologia-y-supuestos: metodologia-y-supuestos.html
   visualizacion-avanzada: visualizacion-avanzada.html
   walkability-guide: walkability-guide.html
-last_built: 2026-12-03T04:18Z
+last_built: 2026-12-04T03:08Z
 urls:
   reference: https://paulesantos.github.io/walkability/reference
   article: https://paulesantos.github.io/walkability/articles

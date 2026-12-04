@@ -58,8 +58,8 @@ net <- walk_build_network(
 print(net)
 #> 
 #> ── Walkability Network ─────────────────────────────────────────────────────────
-#> ✔ Total nodes: 599 (Giant component: 599)
-#> ✔ Total edges: 793 segments (42.0 km)
+#> ✔ Total nodes: 585 (Giant component: 585)
+#> ✔ Total edges: 806 segments (39.3 km)
 #> ✔ Walking speed: 4.5 km/h (1.25 m/s)
 #> ✔ Connected components: 1
 #> ✔ CRS: EPSG:32719
@@ -99,10 +99,10 @@ print(ruta)
 #> 
 #> ── Walkability Shortest Path ───────────────────────────────────────────────────
 #> ✔ Origin Node: 0 -> Destination Node: 49
-#> ✔ Nodes Visited: 30
-#> • Walking Distance: 1410.0 m (1.41 km)
-#> • Estimated Time: 19.0 min (1140 s)
-#> • Route Circuity: 1.529
+#> ✔ Nodes Visited: 28
+#> • Walking Distance: 1020.5 m (1.02 km)
+#> • Estimated Time: 13.8 min (828 s)
+#> • Route Circuity: 1.177
 ```
 
 Podemos visualizar la ruta sobre la red vial usando el método S3
@@ -143,7 +143,7 @@ print(iso_5m)
 #> ✔ Enveloping Method: concave
 #> ✔ Topology Type: Non-overlapping concentric rings (Disjoint)
 #> ✔ Cutoffs Evaluated: 5 min
-#> • [0 - 5 min] Reachable length: 2.54 km | Area: 0.11 km² | Edges: 45
+#> • [0 - 5 min] Reachable length: 4.47 km | Area: 0.17 km² | Edges: 87
 ```
 
 Visualización del polígono de isócrona y de los tramos de red
@@ -183,14 +183,14 @@ morfologia <- walk_intersection_density(net)
 print(morfologia)
 #> 
 #> ── Walkability Network Morphology & Intersection Density ───────────────────────
-#> ✔ Total Intersections (≥ 3-way): 345
-#> ✔ Cul-de-sacs (Dead ends, 1-way): 124
-#> ✔ 3-way Junctions (T-junctions): 234
-#> ✔ 4-way+ Crossings (Grid nodes): 111
-#> • Intersection Density: 147.7 / km² (Convex hull of network nodes)
-#> • Cul-de-sac Ratio: 35.9 % of intersections
-#> • Grid Orthogonality Ratio (4-way+ / Intersections): 32.2 %
-#> • Mean Node Degree: 2.65
+#> ✔ Total Intersections (≥ 3-way): 410
+#> ✔ Cul-de-sacs (Dead ends, 1-way): 77
+#> ✔ 3-way Junctions (T-junctions): 306
+#> ✔ 4-way+ Crossings (Grid nodes): 104
+#> • Intersection Density: 175.5 / km² (Convex hull of network nodes)
+#> • Cul-de-sac Ratio: 18.8 % of intersections
+#> • Grid Orthogonality Ratio (4-way+ / Intersections): 25.4 %
+#> • Mean Node Degree: 2.76
 ```
 
 Visualización espacial de los tipos de cruce e intersecciones:
@@ -237,13 +237,13 @@ print(acc)
 #> ── Walkability Cumulative POI Accessibility ────────────────────────────────────
 #> ✔ Isochrone Threshold: 5.0 minutes
 #> ✔ Facilities Evaluated: 5
-#> ✔ Evaluated Junctions: 599
-#> • [Salud] Avg reachable: 0.2 | Max: 1 | Reachability coverage: 24.5% of network
-#> • [Educación] Avg reachable: 0.2 | Max: 1 | Reachability coverage: 16.2% of
+#> ✔ Evaluated Junctions: 585
+#> • [Salud] Avg reachable: 0.7 | Max: 2 | Reachability coverage: 45.0% of network
+#> • [Educación] Avg reachable: 0.4 | Max: 1 | Reachability coverage: 35.6% of
 #>   network
-#> • [Transporte] Avg reachable: 0.0 | Max: 1 | Reachability coverage: 2.3% of
+#> • [Transporte] Avg reachable: 0.1 | Max: 1 | Reachability coverage: 7.7% of
 #>   network
-#> • [Comercio] Avg reachable: 0.1 | Max: 1 | Reachability coverage: 8.3% of
+#> • [Comercio] Avg reachable: 0.1 | Max: 1 | Reachability coverage: 10.1% of
 #>   network
 ```
 
@@ -259,15 +259,15 @@ head(sf::st_drop_geometry(acc$nodes)[, c("node_id", head(cols_acc, 4))])
 #> 1       0                  0                       NaN                      0
 #> 2       1                  0                       NaN                      0
 #> 3       2                  0                       NaN                      0
-#> 4       3                  0                       NaN                      1
-#> 5       4                  1                         0                      0
+#> 4       3                  1                  3.089972                      0
+#> 5       4                  2                  0.000000                      1
 #> 6       5                  0                       NaN                      0
 #>   access_educaci_n_min_time_min
 #> 1                           NaN
 #> 2                           NaN
 #> 3                           NaN
-#> 4                      3.968506
-#> 5                           NaN
+#> 4                           NaN
+#> 5                      3.750445
 #> 6                           NaN
 ```
 
@@ -307,10 +307,10 @@ print(puntaje)
 #> 
 #> ── Walkability Composite Score (0-100) ─────────────────────────────────────────
 #> ✔ Budget: 10.0 min | Decay: exponential
-#> ✔ Evaluated Junctions: 599
-#> • Mean Score: 22.1 / 100
-#> • Median (IQR): 21.6 (17.0 - 28.1)
-#> • Range: 3.8 - 38.4
+#> ✔ Evaluated Junctions: 585
+#> • Mean Score: 30.8 / 100
+#> • Median (IQR): 32.9 (22.9 - 38.7)
+#> • Range: 3.8 - 52.6
 
 # Agregación barrial en malla hexagonal de 250 m y detección de efecto borde
 malla_hex <- walk_aggregate_grid(puntaje, cellsize_m = 250, hex = TRUE)
@@ -326,7 +326,7 @@ net_borde <- walk_flag_edge_effect(net, margin_m = 200)
 table(net_borde$nodes$edge_effect)
 #> 
 #> FALSE  TRUE 
-#>   515    84
+#>   501    84
 ```
 
 ------------------------------------------------------------------------
@@ -366,12 +366,12 @@ print(comparacion)
 #> ── Walkability Scenario Comparison ─────────────────────────────────────────────
 #> ℹ Evaluation budget: 5 minutes at 4.5 km/h
 #>                      Metric   Base Scenario Delta
-#>                 Total Edges 793.00   791.00 -2.00
-#>         Network Length (km)  41.98    41.73 -0.25
-#>       Giant Component Nodes 599.00   599.00  0.00
+#>                 Total Edges 806.00   804.00 -2.00
+#>         Network Length (km)  39.32    39.07 -0.25
+#>       Giant Component Nodes 585.00   585.00  0.00
 #>  Total Connected Components   1.00     1.00  0.00
-#>             Mean Reach (km)   4.42     4.23 -0.19
-#>              Max Reach (km)   9.61     9.12 -0.49
+#>             Mean Reach (km)   6.04     5.95 -0.09
+#>              Max Reach (km)  10.17    10.11 -0.06
 ```
 
 Visualización del impacto y deltas de accesibilidad entre ambos
@@ -398,30 +398,30 @@ if (requireNamespace("sfnetworks", quietly = TRUE)) {
   sfn <- as_sfnetwork(net)
   print(sfn)
 }
-#> # A sfnetwork with 599 nodes and 793 edges
+#> # A sfnetwork with 585 nodes and 806 edges
 #> #
 #> # CRS:  EPSG:32719 
 #> #
 #> # An undirected multigraph with 1 component with spatially explicit edges
 #> #
-#> # Node data: 599 × 4 (active)
+#> # Node data: 585 × 4 (active)
 #>   node_id component is_giant           geometry
 #>     <int>     <int> <lgl>           <POINT [m]>
-#> 1       0       561 TRUE     (177744.5 8503236)
-#> 2       1       561 TRUE     (178153.6 8503156)
-#> 3       2       561 TRUE     (177925.3 8503817)
-#> 4       3       561 TRUE     (177312.1 8503514)
-#> 5       4       561 TRUE     (177602.4 8503557)
-#> 6       5       561 TRUE       (177215 8503174)
-#> # ℹ 593 more rows
+#> 1       0       575 TRUE     (177744.5 8503236)
+#> 2       1       575 TRUE     (178153.6 8503156)
+#> 3       2       575 TRUE     (177922.9 8503815)
+#> 4       3       575 TRUE     (177312.1 8503514)
+#> 5       4       575 TRUE     (177600.8 8503559)
+#> 6       5       575 TRUE       (177215 8503174)
+#> # ℹ 579 more rows
 #> #
-#> # Edge data: 793 × 12
+#> # Edge data: 806 × 12
 #>    from    to osm_id name  highway street_id                  geometry from_node
 #>   <int> <int> <chr>  <chr> <chr>       <int>          <LINESTRING [m]>     <int>
-#> 1     1   497 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0
-#> 2     2   456 48198… Aven… primary         4 (178153.6 8503156, 17814…         1
-#> 3     3   259 48198… Siet… reside…         5 (177925.3 8503817, 17792…         2
-#> # ℹ 790 more rows
+#> 1     1   524 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0
+#> 2     2   473 48198… Aven… primary         4 (178153.6 8503156, 17814…         1
+#> 3     3   269 48198… Siet… reside…         5 (177922.9 8503815, 17792…         2
+#> # ℹ 803 more rows
 #> # ℹ 4 more variables: to_node <int>, length_m <dbl>, travel_time_s <dbl>,
 #> #   is_giant <lgl>
 
@@ -430,32 +430,32 @@ if (requireNamespace("tidygraph", quietly = TRUE)) {
   tg <- as_tidygraph(net)
   print(tg)
 }
-#> # A tbl_graph: 599 nodes and 793 edges
+#> # A tbl_graph: 585 nodes and 806 edges
 #> #
 #> # An undirected multigraph with 1 component
 #> #
-#> # Node Data: 599 × 4 (active)
+#> # Node Data: 585 × 4 (active)
 #>    node_id component is_giant           geometry
 #>      <int>     <int> <lgl>           <POINT [m]>
-#>  1       0       561 TRUE     (177744.5 8503236)
-#>  2       1       561 TRUE     (178153.6 8503156)
-#>  3       2       561 TRUE     (177925.3 8503817)
-#>  4       3       561 TRUE     (177312.1 8503514)
-#>  5       4       561 TRUE     (177602.4 8503557)
-#>  6       5       561 TRUE       (177215 8503174)
-#>  7       6       561 TRUE       (177258 8503614)
-#>  8       7       561 TRUE     (177037.2 8503334)
-#>  9       8       561 TRUE     (176986.9 8503578)
-#> 10       9       561 TRUE     (176938.6 8503544)
-#> # ℹ 589 more rows
+#>  1       0       575 TRUE     (177744.5 8503236)
+#>  2       1       575 TRUE     (178153.6 8503156)
+#>  3       2       575 TRUE     (177922.9 8503815)
+#>  4       3       575 TRUE     (177312.1 8503514)
+#>  5       4       575 TRUE     (177600.8 8503559)
+#>  6       5       575 TRUE       (177215 8503174)
+#>  7       6       575 TRUE       (177258 8503614)
+#>  8       7       575 TRUE     (177037.2 8503334)
+#>  9       8       575 TRUE     (176986.9 8503578)
+#> 10       9       575 TRUE     (176938.6 8503544)
+#> # ℹ 575 more rows
 #> #
-#> # Edge Data: 793 × 12
+#> # Edge Data: 806 × 12
 #>    from    to osm_id name  highway street_id                  geometry from_node
 #>   <int> <int> <chr>  <chr> <chr>       <int>          <LINESTRING [m]>     <int>
-#> 1     1   497 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0
-#> 2     2   456 48198… Aven… primary         4 (178153.6 8503156, 17814…         1
-#> 3     3   259 48198… Siet… reside…         5 (177925.3 8503817, 17792…         2
-#> # ℹ 790 more rows
+#> 1     1   524 48197… Puen… tertia…         2 (177744.5 8503236, 17774…         0
+#> 2     2   473 48198… Aven… primary         4 (178153.6 8503156, 17814…         1
+#> 3     3   269 48198… Siet… reside…         5 (177922.9 8503815, 17792…         2
+#> # ℹ 803 more rows
 #> # ℹ 4 more variables: to_node <int>, length_m <dbl>, travel_time_s <dbl>,
 #> #   is_giant <lgl>
 ```
